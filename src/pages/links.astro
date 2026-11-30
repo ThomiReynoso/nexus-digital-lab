@@ -1,0 +1,416 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+// ─── Datos editables ─────────────────────────────────────────────────────────
+// Todo lo que se ve en la página sale de acá: cambiá textos, links u orden sin tocar el resto.
+
+const persona = {
+  nombre: 'Thom Reynoso',
+  rol: 'Ingeniero en sistemas · +8 años programando',
+  bio: 'Uso la IA para ahorrar tiempo y vivir mejor. Te muestro cómo, y ayudo a negocios desde Calax Studio.',
+  foto: '/Thom.webp',
+};
+
+// Número de WhatsApp sin "+" ni espacios. Idealmente, el que atiende tu propio bot.
+const WHATSAPP = '5491166587697';
+const EMAIL = 'calaxstudio@gmail.com';
+
+const wa = (mensaje: string) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(mensaje)}`;
+
+const principal = {
+  label: 'Hablemos por WhatsApp',
+  href: wa('Hola Thom, vengo de tu Instagram 👋'),
+};
+
+const secundario = {
+  label: 'Escribime un mail',
+  href: `mailto:${EMAIL}?subject=${encodeURIComponent('Hola Thom')}`,
+};
+
+type Icono = 'chat' | 'bolt' | 'web' | 'play' | 'home' | 'instagram';
+
+interface Item {
+  titulo: string;
+  texto: string;
+  href: string;
+  icono: Icono;
+  etiqueta?: string;
+}
+
+const servicios: Item[] = [
+  {
+    titulo: 'Asistente para WhatsApp e Instagram',
+    texto: 'Que tu negocio responda solo, las 24 horas.',
+    href: wa('Hola Thom, quiero ver la demo del asistente para WhatsApp e Instagram.'),
+    icono: 'chat',
+    etiqueta: 'Demo gratis',
+  },
+  {
+    titulo: 'Automatizaciones e IA',
+    texto: 'Que lo repetitivo se haga solo.',
+    href: wa('Hola Thom, me interesa automatizar procesos de mi negocio.'),
+    icono: 'bolt',
+  },
+  {
+    titulo: 'Webs',
+    texto: 'Una web que trabaja por vos.',
+    href: '/#servicios',
+    icono: 'web',
+  },
+  {
+    titulo: 'Edición de video',
+    texto: 'Contenido que conecta, con Mai.',
+    href: '/portfolio-contenido',
+    icono: 'play',
+  },
+];
+
+const calax: Item[] = [
+  {
+    titulo: 'Calax Studio',
+    texto: 'El estudio que tenemos con Mai.',
+    href: '/',
+    icono: 'home',
+  },
+  {
+    titulo: 'Instagram de Calax',
+    texto: '@calaxstudio',
+    href: 'https://instagram.com/calaxstudio',
+    icono: 'instagram',
+  },
+];
+
+// Para más adelante (enero en adelante), descomentá y sumalo a una sección:
+// { titulo: 'Newsletter', texto: 'Tecnología y calma, cada dos semanas.', href: '#', icono: 'chat' },
+// { titulo: 'Mentoría', texto: 'Lista de espera abierta.', href: '#', icono: 'chat', etiqueta: 'Próximamente' },
+
+const esExterno = (href: string) => href.startsWith('http') || href.startsWith('mailto:');
+---
+
+<Layout
+  title={`${persona.nombre} · Links`}
+  description={`${persona.rol}. ${persona.bio}`}
+  image={persona.foto}
+  minimal
+>
+  <main class="lk">
+    <div class="lk-glow lk-glow-1" aria-hidden="true"></div>
+    <div class="lk-glow lk-glow-2" aria-hidden="true"></div>
+
+    <div class="lk-wrap">
+      <header class="lk-head" data-animate>
+        <div class="lk-avatar">
+          <img src={persona.foto} alt={persona.nombre} width="112" height="112" />
+        </div>
+        <h1 class="lk-name">{persona.nombre}</h1>
+        <p class="lk-role">{persona.rol}</p>
+        <p class="lk-bio">{persona.bio}</p>
+      </header>
+
+      <div class="lk-actions" data-animate>
+        <a class="lk-btn lk-btn-main" href={principal.href} target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" /></svg>
+          {principal.label}
+        </a>
+        <a class="lk-btn lk-btn-alt" href={secundario.href}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" /></svg>
+          {secundario.label}
+        </a>
+      </div>
+
+      {[
+        { titulo: 'Para tu negocio', items: servicios },
+        { titulo: 'Calax Studio', items: calax },
+      ].map((seccion) => (
+        <section class="lk-section" aria-label={seccion.titulo}>
+          <h2 class="lk-section-title" data-animate>{seccion.titulo}</h2>
+          <ul class="lk-list">
+            {seccion.items.map((item) => (
+              <li data-animate>
+                <a
+                  class="lk-card"
+                  href={item.href}
+                  target={esExterno(item.href) ? '_blank' : undefined}
+                  rel={esExterno(item.href) ? 'noopener noreferrer' : undefined}
+                >
+                  <span class="lk-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                      {item.icono === 'chat' && <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />}
+                      {item.icono === 'bolt' && <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z" />}
+                      {item.icono === 'web' && <Fragment><rect x="2" y="4" width="20" height="16" rx="2" /><path d="M2 9h20" /><path d="M6 6.5h.01" /><path d="M9 6.5h.01" /></Fragment>}
+                      {item.icono === 'play' && <Fragment><circle cx="12" cy="12" r="10" /><path d="m10 8 6 4-6 4Z" /></Fragment>}
+                      {item.icono === 'home' && <Fragment><path d="M3 10a2 2 0 0 1 .7-1.53l7-6a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="M9 21v-7h6v7" /></Fragment>}
+                      {item.icono === 'instagram' && <Fragment><rect x="2" y="2" width="20" height="20" rx="5" /><circle cx="12" cy="12" r="4" /><path d="M17.5 6.5h.01" /></Fragment>}
+                    </svg>
+                  </span>
+                  <span class="lk-card-text">
+                    <span class="lk-card-title">
+                      {item.titulo}
+                      {item.etiqueta && <span class="lk-tag">{item.etiqueta}</span>}
+                    </span>
+                    <span class="lk-card-sub">{item.texto}</span>
+                  </span>
+                  <svg class="lk-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+
+      <footer class="lk-foot">
+        <a href="/">calaxstudio.com</a>
+      </footer>
+    </div>
+  </main>
+</Layout>
+
+<style>
+  .lk {
+    position: relative;
+    min-height: 100vh;
+    overflow: hidden;
+    background: #0A0A0A;
+  }
+
+  .lk-glow {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(90px);
+    pointer-events: none;
+  }
+  .lk-glow-1 {
+    width: 420px;
+    height: 420px;
+    top: -180px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(123, 107, 176, 0.35);
+  }
+  .lk-glow-2 {
+    width: 360px;
+    height: 360px;
+    bottom: -160px;
+    right: -120px;
+    background: rgba(111, 207, 90, 0.12);
+  }
+
+  .lk-wrap {
+    position: relative;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 64px 20px 40px;
+  }
+
+  /* ─── Cabecera ─────────────────────────────────────────────────────── */
+  .lk-head {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+  .lk-avatar {
+    width: 112px;
+    height: 112px;
+    margin: 0 auto 20px;
+    border-radius: 50%;
+    padding: 3px;
+    background: linear-gradient(140deg, var(--color-purple), rgba(184, 232, 174, 0.7));
+  }
+  .lk-avatar img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+    border: 3px solid #0A0A0A;
+  }
+  .lk-name {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: 34px;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    color: var(--color-cream);
+  }
+  .lk-role {
+    margin-top: 10px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-purple);
+  }
+  .lk-bio {
+    margin: 14px auto 0;
+    max-width: 360px;
+    font-size: 16px;
+    line-height: 1.55;
+    color: rgba(247, 244, 239, 0.72);
+  }
+
+  /* ─── Botones ──────────────────────────────────────────────────────── */
+  .lk-actions {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 40px;
+  }
+  .lk-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 18px 24px;
+    border-radius: 100px;
+    font-size: 16px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: transform 0.2s, box-shadow 0.2s, background 0.2s, border-color 0.2s;
+  }
+  .lk-btn svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .lk-btn-main {
+    background: var(--color-green);
+    color: #0A0A0A;
+  }
+  .lk-btn-main:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px rgba(184, 232, 174, 0.25);
+  }
+  .lk-btn-alt {
+    background: rgba(247, 244, 239, 0.06);
+    border: 1px solid rgba(247, 244, 239, 0.1);
+    color: var(--color-cream);
+  }
+  .lk-btn-alt:hover {
+    background: rgba(247, 244, 239, 0.1);
+    border-color: rgba(184, 169, 217, 0.4);
+    transform: translateY(-2px);
+  }
+
+  /* ─── Secciones y tarjetas ────────────────────────────────────────── */
+  .lk-section + .lk-section {
+    margin-top: 32px;
+  }
+  .lk-section-title {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-ink-muted);
+    margin: 0 4px 14px;
+  }
+  .lk-list {
+    list-style: none;
+    display: grid;
+    gap: 12px;
+  }
+  .lk-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 18px 16px 16px;
+    border-radius: 20px;
+    background: rgba(247, 244, 239, 0.04);
+    border: 1px solid rgba(247, 244, 239, 0.08);
+    text-decoration: none;
+    transition: transform 0.2s, background 0.2s, border-color 0.2s;
+  }
+  .lk-card:hover {
+    transform: translateY(-2px);
+    background: rgba(247, 244, 239, 0.07);
+    border-color: rgba(184, 169, 217, 0.35);
+  }
+  .lk-icon {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    background: rgba(184, 169, 217, 0.12);
+    color: var(--color-purple);
+  }
+  .lk-icon svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .lk-card-text {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    gap: 4px;
+  }
+  .lk-card-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--color-cream);
+  }
+  .lk-card-sub {
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--color-ink-muted);
+  }
+  .lk-tag {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    padding: 3px 9px;
+    border-radius: 100px;
+    background: rgba(184, 232, 174, 0.14);
+    color: var(--color-green);
+  }
+  .lk-chevron {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: rgba(247, 244, 239, 0.4);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 0.2s, stroke 0.2s;
+  }
+  .lk-card:hover .lk-chevron {
+    transform: translateX(3px);
+    stroke: var(--color-purple);
+  }
+
+  /* ─── Pie ──────────────────────────────────────────────────────────── */
+  .lk-foot {
+    margin-top: 44px;
+    text-align: center;
+  }
+  .lk-foot a {
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    color: rgba(247, 244, 239, 0.4);
+    text-decoration: none;
+  }
+  .lk-foot a:hover {
+    color: var(--color-cream);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lk-btn,
+    .lk-card,
+    .lk-chevron {
+      transition: none;
+    }
+  }
+</style>
