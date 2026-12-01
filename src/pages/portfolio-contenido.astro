@@ -271,13 +271,6 @@ const whatsappUrl =
   </main>
 
   <Footer base="/" />
-
-  {demo && (
-    <div class="pc-demo-banner" role="note">
-      <span class="pc-demo-dot" aria-hidden="true"></span>
-      Versión de prueba · contenido de ejemplo
-    </div>
-  )}
 </Layout>
 
 <style>
@@ -1163,35 +1156,6 @@ const whatsappUrl =
 
   .pc-cta-inner .pc-hero-actions {
     justify-content: center;
-  }
-
-  /* ─── Demo banner ─── */
-  .pc-demo-banner {
-    position: fixed;
-    left: 50%;
-    bottom: 16px;
-    transform: translateX(-50%);
-    z-index: 90;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    max-width: calc(100vw - 32px);
-    white-space: nowrap;
-    font-size: 12px;
-    color: #0A0A0A;
-    background: var(--color-green);
-    padding: 9px 16px;
-    border-radius: 100px;
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
-    pointer-events: none;
-  }
-
-  .pc-demo-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #0A0A0A;
-    flex-shrink: 0;
   }
 
   /* ─── Responsive ─── */
