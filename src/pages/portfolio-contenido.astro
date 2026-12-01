@@ -29,7 +29,8 @@ const whatsappUrl =
       <div class="pc-blob pc-blob-1" aria-hidden="true"></div>
       <div class="pc-blob pc-blob-2" aria-hidden="true"></div>
 
-      <div class="pc-wrap pc-hero-inner">
+      <div class="pc-wrap pc-hero-grid">
+      <div class="pc-hero-inner">
         <p class="section-label" data-animate>Portfolio · Edición de contenido</p>
         <h1 class="pc-hero-title" data-animate set:html={hero.title} />
         <p class="pc-hero-sub" data-animate>{hero.subtitle}</p>
@@ -39,11 +40,13 @@ const whatsappUrl =
         </div>
       </div>
 
-      <div class="pc-wrap">
-        <div class="pc-showreel" data-animate>
+      <div class="pc-reel" data-reel>
+        <div class="pc-reel-glow" data-reel-glow aria-hidden="true"></div>
+        <div class="pc-showreel" data-reel-frame>
           <Media media={showreel} mode="click" label="Reproducir showreel" />
           <span class="pc-showreel-tag">Showreel {new Date().getFullYear()}</span>
         </div>
+      </div>
       </div>
     </section>
 
@@ -299,7 +302,7 @@ const whatsappUrl =
   /* ─── Hero ─── */
   .pc-hero {
     position: relative;
-    padding-top: clamp(140px, 18vw, 200px);
+    padding-top: clamp(112px, 10vw, 136px);
   }
 
   .pc-blob {
@@ -328,15 +331,18 @@ const whatsappUrl =
     opacity: 0.2;
   }
 
-  .pc-hero-inner {
-    max-width: 1000px;
-    margin-bottom: clamp(48px, 6vw, 72px);
+  .pc-hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: clamp(32px, 6vw, 88px);
+    align-items: center;
+    margin-bottom: clamp(56px, 7vw, 96px);
   }
 
   .pc-hero-title {
     font-family: var(--font-serif);
     font-weight: 400;
-    font-size: clamp(40px, 5.6vw, 80px);
+    font-size: clamp(40px, 4.8vw, 68px);
     line-height: 1.02;
     letter-spacing: -0.03em;
     color: var(--color-cream);
@@ -366,10 +372,28 @@ const whatsappUrl =
     gap: 12px;
   }
 
+  .pc-reel {
+    position: relative;
+    width: 100%;
+    max-width: min(340px, calc((100svh - 180px) * 9 / 16));
+    min-width: 260px;
+    justify-self: center;
+  }
+
+  .pc-reel-glow {
+    position: absolute;
+    inset: 4% -8%;
+    border-radius: 50%;
+    background: linear-gradient(160deg, var(--color-purple), var(--color-green));
+    filter: blur(70px);
+    opacity: 0.25;
+    pointer-events: none;
+  }
+
   .pc-showreel {
     position: relative;
-    aspect-ratio: 16 / 9;
-    border-radius: 24px;
+    aspect-ratio: 9 / 16;
+    border-radius: 32px;
     overflow: hidden;
     border: 1px solid rgba(255, 255, 255, 0.08);
     box-shadow:
@@ -392,6 +416,21 @@ const whatsappUrl =
     -webkit-backdrop-filter: blur(12px);
     border: 1px solid rgba(255, 255, 255, 0.1);
     pointer-events: none;
+    transition: opacity 0.3s ease;
+  }
+
+  .pc-showreel.is-playing .pc-showreel-tag {
+    opacity: 0;
+  }
+
+  @media (max-width: 860px) {
+    .pc-hero-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .pc-reel {
+      max-width: 320px;
+    }
   }
 
   /* ─── Stats ─── */
@@ -739,7 +778,9 @@ const whatsappUrl =
   /* ─── Testimonials ─── */
   .pc-tgrid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-width: 1000px;
+    margin-inline: auto;
     gap: 20px;
     align-items: stretch;
   }
@@ -753,9 +794,13 @@ const whatsappUrl =
     flex-direction: column;
   }
 
+  .pc-tcard-audio {
+    grid-column: 1 / -1;
+  }
+
   .pc-tvideo {
     position: relative;
-    aspect-ratio: 9 / 14;
+    aspect-ratio: 9 / 16;
   }
 
   .pc-tcard figcaption {
@@ -1182,12 +1227,15 @@ const whatsappUrl =
       grid-template-columns: repeat(2, 1fr);
     }
 
-    .pc-tgrid {
-      grid-template-columns: repeat(2, 1fr);
-    }
-
     .pc-tcard-audio {
       grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 700px) {
+    .pc-tgrid {
+      grid-template-columns: minmax(0, 340px);
+      justify-content: center;
     }
   }
 
@@ -1242,18 +1290,13 @@ const whatsappUrl =
       gap: 14px;
     }
 
-    .pc-tgrid,
     .pc-services,
     .pc-steps {
       grid-template-columns: 1fr;
     }
 
-    .pc-tvideo {
-      aspect-ratio: 4 / 5;
-    }
-
     .pc-showreel {
-      border-radius: 16px;
+      border-radius: 24px;
     }
 
     .pc-hero-actions a {
@@ -1265,6 +1308,53 @@ const whatsappUrl =
 </style>
 
 <script>
+  import gsap from 'gsap';
+
+  // ─── Showreel: entrance, gentle float and breathing glow ─────────────────────
+  const reel = document.querySelector<HTMLElement>('[data-reel]');
+
+  if (reel) {
+    const frame = reel.querySelector<HTMLElement>('[data-reel-frame]')!;
+    const glow = reel.querySelector<HTMLElement>('[data-reel-glow]')!;
+    const video = frame.querySelector<HTMLVideoElement>('video');
+
+    gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
+      const entrance = gsap.from(reel, {
+        autoAlpha: 0,
+        y: 80,
+        rotation: 5,
+        scale: 0.92,
+        duration: 1.2,
+        delay: 0.2,
+        ease: 'power3.out',
+      });
+      const float = gsap.to(frame, { y: -12, duration: 3, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+      const breathe = gsap.to(glow, { scale: 1.12, opacity: 0.45, duration: 2.6, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+
+      // Hold still while the video is being watched.
+      const onPlay = () => {
+        entrance.progress(1);
+        float.pause();
+        gsap.to(frame, { y: 0, duration: 0.4, ease: 'power2.out' });
+        breathe.pause();
+      };
+      const onPause = () => {
+        float.restart();
+        breathe.resume();
+      };
+      video?.addEventListener('play', onPlay);
+      video?.addEventListener('pause', onPause);
+
+      return () => {
+        video?.removeEventListener('play', onPlay);
+        video?.removeEventListener('pause', onPause);
+      };
+    });
+
+    video?.addEventListener('play', () => frame.classList.add('is-playing'));
+    video?.addEventListener('pause', () => frame.classList.remove('is-playing'));
+  }
+
   // ─── Ambient videos: play only while visible ────────────────────────────────
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ambient = document.querySelectorAll<HTMLVideoElement>('video[data-ambient]');

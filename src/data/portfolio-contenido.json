@@ -3,8 +3,8 @@
   "demo": true,
   "showreel": {
     "type": "file",
-    "src": "/portfolio-contenido/demo/showreel.mp4",
-    "poster": "/portfolio-contenido/demo/showreel.jpg"
+    "src": "/portfolio-contenido/mai/showreel.mp4",
+    "poster": "/portfolio-contenido/mai/showreel.jpg"
   },
   "stats": [
     {
@@ -127,8 +127,18 @@
   "testimonials": [
     {
       "kind": "video",
-      "name": "Laura Ferrer",
-      "role": "Coach fitness · @laura.entrena",
+      "name": "Flor Madia",
+      "role": "Coach fitness · @flormadiafit",
+      "media": {
+        "type": "file",
+        "src": "/portfolio-contenido/flor-madia/testimonio.mp4",
+        "poster": "/portfolio-contenido/flor-madia/testimonio.jpg"
+      }
+    },
+    {
+      "kind": "video",
+      "name": "Próximo testimonio",
+      "role": "Video de ejemplo",
       "media": {
         "type": "file",
         "src": "/portfolio-contenido/demo/testimonio-1.mp4",
@@ -137,8 +147,8 @@
     },
     {
       "kind": "video",
-      "name": "Martín Ríos",
-      "role": "YouTuber · Finanzas en Simple",
+      "name": "Próximo testimonio",
+      "role": "Video de ejemplo",
       "media": {
         "type": "file",
         "src": "/portfolio-contenido/demo/testimonio-2.mp4",
@@ -147,9 +157,8 @@
     },
     {
       "kind": "audio",
-      "name": "Charlas de Oficio",
-      "role": "Podcast de emprendedores",
-      "quote": "Lo que más valoro es que entienden el tono del podcast. No hace falta explicarles nada dos veces.",
+      "name": "Próximo testimonio",
+      "role": "Audio de ejemplo",
       "media": {
         "src": "/portfolio-contenido/demo/testimonio-audio.mp3"
       }
