@@ -136,31 +136,12 @@
       }
     },
     {
-      "kind": "video",
-      "name": "Próximo testimonio",
-      "role": "Video de ejemplo",
-      "media": {
-        "type": "file",
-        "src": "/portfolio-contenido/demo/testimonio-1.mp4",
-        "poster": "/portfolio-contenido/demo/testimonio-1.jpg"
-      }
-    },
-    {
-      "kind": "video",
-      "name": "Próximo testimonio",
-      "role": "Video de ejemplo",
-      "media": {
-        "type": "file",
-        "src": "/portfolio-contenido/demo/testimonio-2.mp4",
-        "poster": "/portfolio-contenido/demo/testimonio-2.jpg"
-      }
-    },
-    {
       "kind": "audio",
-      "name": "Próximo testimonio",
-      "role": "Audio de ejemplo",
+      "name": "Priscila Malbec",
+      "role": "Artista y terapeuta · @priscilamalbec · @buscandoelsol.podcast",
+      "quote": "Escuchaste bien atenta todas las necesidades que tenía mi marca. Siento que están reflejadas en todo el proyecto.",
       "media": {
-        "src": "/portfolio-contenido/demo/testimonio-audio.mp3"
+        "src": "/portfolio-contenido/pri/testimonio.mp3"
       }
     }
   ],

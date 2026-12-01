@@ -43,9 +43,7 @@ const whatsappUrl =
       <div class="pc-reel" data-reel>
         <div class="pc-reel-glow" data-reel-glow aria-hidden="true"></div>
         <div class="pc-showreel" data-reel-frame>
-          <Media media={showreel} mode="click" label="Reproducir showreel" />
-          <span class="pc-showreel-tag">Showreel {new Date().getFullYear()}</span>
-        </div>
+          <Media media={showreel} mode="click" label="Reproducir showreel" />        </div>
       </div>
       </div>
     </section>
@@ -399,28 +397,6 @@ const whatsappUrl =
     box-shadow:
       0 40px 120px rgba(123, 107, 176, 0.25),
       0 0 0 1px rgba(184, 169, 217, 0.08);
-  }
-
-  .pc-showreel-tag {
-    position: absolute;
-    top: 20px;
-    left: 20px;
-    font-size: 11px;
-    font-weight: 500;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    padding: 8px 14px;
-    border-radius: 100px;
-    background: rgba(10, 10, 10, 0.55);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    pointer-events: none;
-    transition: opacity 0.3s ease;
-  }
-
-  .pc-showreel.is-playing .pc-showreel-tag {
-    opacity: 0;
   }
 
   @media (max-width: 860px) {
@@ -778,7 +754,8 @@ const whatsappUrl =
   /* ─── Testimonials ─── */
   .pc-tgrid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(280px, 320px));
+    justify-content: center;
     max-width: 1000px;
     margin-inline: auto;
     gap: 20px;
@@ -792,10 +769,6 @@ const whatsappUrl =
     background: #111110;
     display: flex;
     flex-direction: column;
-  }
-
-  .pc-tcard-audio {
-    grid-column: 1 / -1;
   }
 
   .pc-tvideo {
@@ -1226,10 +1199,6 @@ const whatsappUrl =
     .pc-services {
       grid-template-columns: repeat(2, 1fr);
     }
-
-    .pc-tcard-audio {
-      grid-column: 1 / -1;
-    }
   }
 
   @media (max-width: 700px) {
@@ -1350,9 +1319,6 @@ const whatsappUrl =
         video?.removeEventListener('pause', onPause);
       };
     });
-
-    video?.addEventListener('play', () => frame.classList.add('is-playing'));
-    video?.addEventListener('pause', () => frame.classList.remove('is-playing'));
   }
 
   // ─── Ambient videos: play only while visible ────────────────────────────────
