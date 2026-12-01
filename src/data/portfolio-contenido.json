@@ -3,8 +3,8 @@
   "demo": true,
   "showreel": {
     "type": "file",
-    "src": "/portfolio-contenido/demo/showreel.mp4",
-    "poster": "/portfolio-contenido/demo/showreel.jpg"
+    "src": "/portfolio-contenido/mai/showreel.mp4",
+    "poster": "/portfolio-contenido/mai/showreel.jpg"
   },
   "stats": [
     {
@@ -127,31 +127,21 @@
   "testimonials": [
     {
       "kind": "video",
-      "name": "Laura Ferrer",
-      "role": "Coach fitness · @laura.entrena",
+      "name": "Flor Madia",
+      "role": "Coach fitness · @flormadiafit",
       "media": {
         "type": "file",
-        "src": "/portfolio-contenido/demo/testimonio-1.mp4",
-        "poster": "/portfolio-contenido/demo/testimonio-1.jpg"
-      }
-    },
-    {
-      "kind": "video",
-      "name": "Martín Ríos",
-      "role": "YouTuber · Finanzas en Simple",
-      "media": {
-        "type": "file",
-        "src": "/portfolio-contenido/demo/testimonio-2.mp4",
-        "poster": "/portfolio-contenido/demo/testimonio-2.jpg"
+        "src": "/portfolio-contenido/flor-madia/testimonio.mp4",
+        "poster": "/portfolio-contenido/flor-madia/testimonio.jpg"
       }
     },
     {
       "kind": "audio",
-      "name": "Charlas de Oficio",
-      "role": "Podcast de emprendedores",
-      "quote": "Lo que más valoro es que entienden el tono del podcast. No hace falta explicarles nada dos veces.",
+      "name": "Priscila Malbec",
+      "role": "Artista y terapeuta · @priscilamalbec · @buscandoelsol.podcast",
+      "quote": "Escuchaste bien atenta todas las necesidades que tenía mi marca. Siento que están reflejadas en todo el proyecto.",
       "media": {
-        "src": "/portfolio-contenido/demo/testimonio-audio.mp3"
+        "src": "/portfolio-contenido/pri/testimonio.mp3"
       }
     }
   ],
