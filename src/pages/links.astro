@@ -41,7 +41,7 @@ const servicios: Item[] = [
   },
   {
     titulo: 'Automatizaciones e IA',
-    texto: 'Que lo repetitivo se haga solo.',
+    texto: 'Que lo repetitivo y lo que te lleva mucho tiempo se haga solo.',
     href: wa('Hola Thom, me interesa automatizar procesos de mi negocio.'),
     icono: 'bolt',
   },
@@ -118,7 +118,7 @@ const esExterno = (href: string) => href.startsWith('http') || href.startsWith('
           <h2 class="lk-section-title" data-animate>{seccion.titulo}</h2>
           <ul class="lk-list">
             {seccion.items.map((item) => (
-              <li data-animate>
+              <li>
                 <a
                   class="lk-card"
                   href={item.href}
