@@ -7,7 +7,7 @@ import Layout from '../layouts/Layout.astro';
 const persona = {
   nombre: 'Thom Reynoso',
   rol: 'Ingeniero en sistemas · +8 años programando',
-  bio: 'Uso la IA para ahorrar tiempo y vivir mejor. Te muestro cómo, y ayudo a negocios desde Calax Studio.',
+  bio: 'Uso la IA para ahorrar tiempo y vivir mejor. Te muestro cómo. También ayudo a dueños de negocios a implementarla en sus procesos.',
   foto: '/Thom.webp',
 };
 
@@ -28,7 +28,7 @@ interface Item {
   texto: string;
   href: string;
   icono: Icono;
-  etiqueta?: string;
+  etiquetas?: string[];
 }
 
 const servicios: Item[] = [
@@ -37,7 +37,7 @@ const servicios: Item[] = [
     texto: 'Que tu negocio responda solo, las 24 horas.',
     href: '/asistente',
     icono: 'chat',
-    etiqueta: 'Demo gratis',
+    etiquetas: ['Demo gratis', 'CRM'],
   },
   {
     titulo: 'Automatizaciones e IA',
@@ -76,7 +76,7 @@ const calax: Item[] = [
 
 // Para más adelante (enero en adelante), descomentá y sumalo a una sección:
 // { titulo: 'Newsletter', texto: 'Tecnología y calma, cada dos semanas.', href: '#', icono: 'chat' },
-// { titulo: 'Mentoría', texto: 'Lista de espera abierta.', href: '#', icono: 'chat', etiqueta: 'Próximamente' },
+// { titulo: 'Mentoría', texto: 'Lista de espera abierta.', href: '#', icono: 'chat', etiquetas: ['Próximamente'] },
 
 const esExterno = (href: string) => href.startsWith('http') || href.startsWith('mailto:');
 ---
@@ -138,7 +138,7 @@ const esExterno = (href: string) => href.startsWith('http') || href.startsWith('
                   <span class="lk-card-text">
                     <span class="lk-card-title">
                       {item.titulo}
-                      {item.etiqueta && <span class="lk-tag">{item.etiqueta}</span>}
+                      {item.etiquetas?.map((etiqueta) => <span class="lk-tag">{etiqueta}</span>)}
                     </span>
                     <span class="lk-card-sub">{item.texto}</span>
                   </span>
