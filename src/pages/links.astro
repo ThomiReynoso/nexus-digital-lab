@@ -13,18 +13,12 @@ const persona = {
 
 // Número de WhatsApp sin "+" ni espacios. Idealmente, el que atiende tu propio bot.
 const WHATSAPP = '5491166587697';
-const EMAIL = 'calaxstudio@gmail.com';
 
 const wa = (mensaje: string) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(mensaje)}`;
 
 const principal = {
   label: 'Hablemos por WhatsApp',
   href: wa('Hola Thom, vengo de tu Instagram 👋'),
-};
-
-const secundario = {
-  label: 'Escribime un mail',
-  href: `mailto:${EMAIL}?subject=${encodeURIComponent('Hola Thom')}`,
 };
 
 type Icono = 'chat' | 'bolt' | 'web' | 'play' | 'home' | 'instagram';
@@ -100,7 +94,9 @@ const esExterno = (href: string) => href.startsWith('http') || href.startsWith('
     <div class="lk-wrap">
       <header class="lk-head" data-animate>
         <div class="lk-avatar">
-          <img src={persona.foto} alt={persona.nombre} width="112" height="112" />
+          <div class="lk-avatar-clip">
+            <img src={persona.foto} alt={persona.nombre} width="112" height="112" />
+          </div>
         </div>
         <h1 class="lk-name">{persona.nombre}</h1>
         <p class="lk-role">{persona.rol}</p>
@@ -111,10 +107,6 @@ const esExterno = (href: string) => href.startsWith('http') || href.startsWith('
         <a class="lk-btn lk-btn-main" href={principal.href} target="_blank" rel="noopener noreferrer">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" /></svg>
           {principal.label}
-        </a>
-        <a class="lk-btn lk-btn-alt" href={secundario.href}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" /></svg>
-          {secundario.label}
         </a>
       </div>
 
@@ -215,13 +207,24 @@ const esExterno = (href: string) => href.startsWith('http') || href.startsWith('
     padding: 3px;
     background: linear-gradient(140deg, var(--color-purple), rgba(184, 232, 174, 0.7));
   }
-  .lk-avatar img {
+  .lk-avatar-clip {
+    position: relative;
     width: 100%;
     height: 100%;
     border-radius: 50%;
-    object-fit: cover;
-    display: block;
+    overflow: hidden;
     border: 3px solid #0A0A0A;
+  }
+  /* Encuadre de la foto: más zoom, centrado en la cara.
+     Si querés ajustarlo: width = zoom, left/top = dónde queda la cara. */
+  .lk-avatar-clip img {
+    position: absolute;
+    display: block;
+    width: 165%;
+    max-width: none;
+    height: auto;
+    left: -12.7%;
+    top: 6%;
   }
   .lk-name {
     font-family: var(--font-serif);
@@ -281,16 +284,6 @@ const esExterno = (href: string) => href.startsWith('http') || href.startsWith('
   .lk-btn-main:hover {
     transform: translateY(-2px);
     box-shadow: 0 10px 30px rgba(184, 232, 174, 0.25);
-  }
-  .lk-btn-alt {
-    background: rgba(247, 244, 239, 0.06);
-    border: 1px solid rgba(247, 244, 239, 0.1);
-    color: var(--color-cream);
-  }
-  .lk-btn-alt:hover {
-    background: rgba(247, 244, 239, 0.1);
-    border-color: rgba(184, 169, 217, 0.4);
-    transform: translateY(-2px);
   }
 
   /* ─── Secciones y tarjetas ────────────────────────────────────────── */
