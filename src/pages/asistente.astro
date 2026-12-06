@@ -1,0 +1,1212 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+
+// ─── Datos editables ─────────────────────────────────────────────────────────
+
+// Número de WhatsApp sin "+" ni espacios. Idealmente, el que atiende el propio asistente.
+const WHATSAPP = '5491166587697';
+const EMAIL = 'calaxstudio@gmail.com';
+
+// Video demo. Dejalo vacío y la sección no aparece.
+// Acepta un archivo propio (por ejemplo '/asistente/demo.mp4', dentro de /public)
+// o un enlace para insertar de Loom, YouTube o Vimeo (por ejemplo 'https://www.loom.com/embed/ID').
+const DEMO_VIDEO = '';
+const DEMO_POSTER = ''; // Imagen de portada opcional para el archivo .mp4
+
+const wa = (mensaje: string) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(mensaje)}`;
+const demoHref = wa('Hola, vengo de la web y quiero ver la demo del asistente para WhatsApp e Instagram.');
+
+const esEmbed = /loom\.com|youtube\.com|youtu\.be|vimeo\.com/.test(DEMO_VIDEO);
+
+const dolores = [
+  'Contesto lo mismo veinte veces por semana: precios, horarios, cómo funciona.',
+  'Me escriben a las once de la noche y siento que, si no respondo, lo pierdo.',
+  'Entre sesión y sesión, estoy con el celular en la mano.',
+  'Preguntan el precio, contesto al día siguiente y ya no vuelven.',
+];
+
+const funciones = [
+  {
+    titulo: 'Responde en un minuto, las 24 horas',
+    texto: 'Aunque estés en una sesión, durmiendo o de vacaciones.',
+    icono: 'reloj',
+  },
+  {
+    titulo: 'Con tus precios y tus políticas',
+    texto: 'Contesta como contestarías vos, con la información real de tu negocio.',
+    icono: 'libro',
+  },
+  {
+    titulo: 'Filtra y te pasa lo que importa',
+    texto: 'Detecta quién está listo para avanzar y te lo deriva. Lo personal lo atendés vos.',
+    icono: 'filtro',
+  },
+  {
+    titulo: 'Comentarios que se vuelven conversaciones',
+    texto: 'Alguien comenta una palabra clave en tu post y le llega un mensaje con lo que pidió.',
+    icono: 'comentario',
+  },
+  {
+    titulo: 'Todo en una sola bandeja',
+    texto: 'WhatsApp e Instagram en el mismo lugar, con el historial de cada persona.',
+    icono: 'bandeja',
+  },
+  {
+    titulo: 'Vos tenés el control',
+    texto: 'Pausás el asistente en cualquier conversación y seguís vos cuando quieras.',
+    icono: 'control',
+  },
+];
+
+const puente = [
+  {
+    nombre: 'Liberar',
+    texto: 'El asistente se ocupa de lo repetitivo: precios, horarios y dudas frecuentes.',
+  },
+  {
+    nombre: 'Proteger',
+    texto: 'Vos definís qué responde, cuándo te avisa y qué queda solo para vos.',
+  },
+  {
+    nombre: 'Habitar',
+    texto: 'Recuperás horas para tus clientes, para tu negocio y para tu vida.',
+  },
+];
+
+const pasos = [
+  {
+    cuando: 'Semana 1',
+    titulo: 'Diagnóstico',
+    texto: 'Miramos tus consultas reales, tus precios y lo que siempre tiene que llegarte a vos.',
+  },
+  {
+    cuando: 'Semana 2',
+    titulo: 'Configuración',
+    texto: 'Cargamos la información de tu negocio y conectamos tus canales.',
+  },
+  {
+    cuando: 'Semana 3',
+    titulo: 'Modo supervisado',
+    texto: 'El asistente responde y revisamos cada conversación con vos.',
+  },
+  {
+    cuando: 'Semana 4',
+    titulo: 'Ajustes y en marcha',
+    texto: 'Afinamos lo que falte y pasa a responder solo.',
+  },
+  {
+    cuando: 'Después',
+    titulo: 'Seguimiento',
+    texto: 'Un resumen mensual de lo que atendió y ajustes cuando tu negocio cambia.',
+  },
+];
+
+const garantias = [
+  {
+    titulo: 'Primer mes supervisado',
+    texto: 'Revisamos cada conversación hasta que responda como vos.',
+  },
+  {
+    titulo: 'Salís cuando quieras',
+    texto: 'Si al cierre del primer mes no te sirve, lo dejamos ahí.',
+  },
+  {
+    titulo: 'Tus datos, en Europa',
+    texto: 'Las cuentas y la información son tuyas, y se procesan dentro de la Unión Europea.',
+  },
+  {
+    titulo: 'Transparente con tus clientes',
+    texto: 'Se presenta como asistente virtual y te deriva lo personal.',
+  },
+];
+
+const rubros = [
+  'Coaches',
+  'Terapeutas y psicólogos',
+  'Entrenadores personales',
+  'Centros de estética',
+  'Inmobiliarias',
+  'Negocios que trabajan con cita',
+];
+
+const preguntas = [
+  {
+    p: '¿Va a sonar como un robot?',
+    r: 'No. Lo configuramos con tu forma de hablar y tus respuestas reales, y lo revisamos en modo supervisado hasta que suene a vos.',
+  },
+  {
+    p: '¿Qué pasa si no sabe algo?',
+    r: 'Te lo deriva. Está configurado para decir "te paso con…" antes que inventar una respuesta.',
+  },
+  {
+    p: '¿Puedo meterme en una conversación?',
+    r: 'Sí, cuando quieras. Pausás el asistente en esa conversación y seguís vos.',
+  },
+  {
+    p: '¿Tengo que cambiar mi número de WhatsApp?',
+    r: 'Recomendamos un número nuevo de WhatsApp Business dedicado al asistente, así tu número personal queda al margen de cualquier riesgo. Instagram funciona con tu cuenta de siempre.',
+  },
+  {
+    p: '¿Qué pasa con mis datos y los de mis clientes?',
+    r: 'Son tuyos. Se procesan dentro de la Unión Europea y firmamos un acuerdo de tratamiento de datos antes de empezar.',
+  },
+  {
+    p: '¿Cuánto cuesta?',
+    r: 'Una implementación inicial y un mantenimiento mensual, según los canales y el volumen de consultas. Te pasamos el número en la demo, sin vueltas.',
+  },
+  {
+    p: '¿Cuánto tarda en estar funcionando?',
+    r: 'Unas cuatro semanas, con el asistente respondiendo en modo supervisado desde la tercera.',
+  },
+];
+---
+
+<Layout
+  title="Asistente para WhatsApp e Instagram | Calax Studio"
+  description="Un asistente que responde las consultas de tu negocio en WhatsApp e Instagram en un minuto, las 24 horas, con tus precios y tus políticas. Lo que necesita a una persona, te lo pasa a vos."
+  minimal
+>
+  <Nav base="/" />
+
+  <main class="as">
+    <!-- ─── Hero ─────────────────────────────────────────────────────────── -->
+    <section class="as-hero" id="hero">
+      <div class="as-blob as-blob-1" aria-hidden="true"></div>
+      <div class="as-blob as-blob-2" aria-hidden="true"></div>
+
+      <div class="as-wrap as-hero-grid">
+        <div class="as-hero-copy">
+          <p class="section-label" data-animate>Asistente para WhatsApp e Instagram</p>
+          <h1 class="as-hero-title" data-animate>
+            Tu negocio responde solo. <em>Vos volvés a lo que importa.</em>
+          </h1>
+          <p class="as-hero-sub" data-animate>
+            Un asistente que contesta las consultas de tu negocio en un minuto, las 24 horas, con tus precios y tus
+            políticas. Lo que necesita a una persona, te lo pasa a vos.
+          </p>
+          <div class="as-hero-actions" data-animate>
+            <a href={demoHref} class="btn-primary" target="_blank" rel="noopener noreferrer">Quiero ver la demo</a>
+            <a href="#calculadora" class="btn-secondary">Calculá tus horas</a>
+          </div>
+          <ul class="as-hero-points" data-animate>
+            <li>Responde en 1 minuto</li>
+            <li>24/7</li>
+            <li>Vos tenés el control</li>
+          </ul>
+        </div>
+
+        <div class="as-chat" data-animate aria-label="Ejemplo de conversación con el asistente">
+          <div class="as-chat-head">
+            <span class="as-chat-avatar" aria-hidden="true">L</span>
+            <span class="as-chat-who">
+              <strong>Laura · Coach</strong>
+              <span>Asistente virtual activo</span>
+            </span>
+          </div>
+          <div class="as-chat-body">
+            <p class="as-msg as-msg-in">Hola! ¿Cuánto sale la sesión? <time>23:14</time></p>
+            <p class="as-msg as-msg-out">
+              ¡Hola! Soy la asistente virtual de Laura. La sesión individual cuesta 60 € y dura una hora. ¿Querés
+              que te pase los horarios libres de esta semana? <time>23:14</time>
+            </p>
+            <p class="as-msg as-msg-in">Sí, porfa 🙌 <time>23:15</time></p>
+            <p class="as-msg as-msg-out">
+              Genial. Elegí el que mejor te quede en este enlace y Laura te confirma por acá. Si preferís hablar con
+              ella directamente, le aviso. <time>23:15</time>
+            </p>
+          </div>
+          <p class="as-chat-note">Ejemplo de conversación</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── Dolores ──────────────────────────────────────────────────────── -->
+    <section class="as-section" aria-labelledby="dolores-title">
+      <div class="as-wrap">
+        <p class="section-label" data-animate>¿Te suena?</p>
+        <h2 class="section-title" id="dolores-title" data-animate>Lo que nos cuentan casi todos los negocios que trabajan con cita</h2>
+        <div class="as-pains">
+          {dolores.map((d) => (
+            <blockquote class="as-pain" data-animate>“{d}”</blockquote>
+          ))}
+        </div>
+        <div class="as-reframe" data-animate>
+          <p class="as-reframe-main">No te falta organización. <em>Es que todo pasa por vos.</em></p>
+          <p class="as-reframe-sub">Y cada consulta que se enfría es una venta que no cerrás.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── Demo en video (aparece cuando cargás DEMO_VIDEO) ─────────────── -->
+    {DEMO_VIDEO && (
+      <section class="as-section" id="demo" aria-labelledby="demo-title">
+        <div class="as-wrap">
+          <p class="section-label" data-animate>Miralo en acción</p>
+          <h2 class="section-title" id="demo-title" data-animate>Así responde el asistente <em>en un negocio real</em></h2>
+          <div class="as-video" data-animate>
+            {esEmbed ? (
+              <iframe
+                src={DEMO_VIDEO}
+                title="Demo del asistente para WhatsApp e Instagram"
+                loading="lazy"
+                allow="autoplay; fullscreen; picture-in-picture"
+                allowfullscreen
+              ></iframe>
+            ) : (
+              <video src={DEMO_VIDEO} poster={DEMO_POSTER || undefined} controls playsinline preload="metadata"></video>
+            )}
+          </div>
+        </div>
+      </section>
+    )}
+
+    <!-- ─── Qué hace ─────────────────────────────────────────────────────── -->
+    <section class="as-section" aria-labelledby="funciones-title">
+      <div class="as-wrap">
+        <p class="section-label" data-animate>Qué hace</p>
+        <h2 class="section-title" id="funciones-title" data-animate>Atiende como vos, <em>sin que estés pendiente</em></h2>
+        <div class="as-features">
+          {funciones.map((f) => (
+            <article class="as-feature" data-animate>
+              <span class="as-feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  {f.icono === 'reloj' && <Fragment><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></Fragment>}
+                  {f.icono === 'libro' && <Fragment><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></Fragment>}
+                  {f.icono === 'filtro' && <path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z" />}
+                  {f.icono === 'comentario' && <Fragment><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /><path d="M8 9h8" /><path d="M8 13h5" /></Fragment>}
+                  {f.icono === 'bandeja' && <Fragment><path d="M22 12h-6l-2 3h-4l-2-3H2" /><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" /></Fragment>}
+                  {f.icono === 'control' && <Fragment><path d="M4 21v-7" /><path d="M4 10V3" /><path d="M12 21v-9" /><path d="M12 8V3" /><path d="M20 21v-5" /><path d="M20 12V3" /><path d="M1 14h6" /><path d="M9 8h6" /><path d="M17 16h6" /></Fragment>}
+                </svg>
+              </span>
+              <h3 class="as-feature-title">{f.titulo}</h3>
+              <p class="as-feature-text">{f.texto}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── Lo que cambia ────────────────────────────────────────────────── -->
+    <section class="as-section" aria-labelledby="puente-title">
+      <div class="as-wrap">
+        <p class="section-label" data-animate>Lo que cambia</p>
+        <h2 class="section-title" id="puente-title" data-animate>Sistemas afuera, <em>calma adentro</em></h2>
+        <ol class="as-bridge">
+          {puente.map((paso, i) => (
+            <li class="as-bridge-step" data-animate>
+              <span class="as-bridge-num">0{i + 1}</span>
+              <h3 class="as-bridge-name">{paso.nombre}</h3>
+              <p class="as-bridge-text">{paso.texto}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+
+    <!-- ─── Calculadora ──────────────────────────────────────────────────── -->
+    <section class="as-section" id="calculadora" aria-labelledby="calc-title">
+      <div class="as-wrap">
+        <p class="section-label" data-animate>Hacé la cuenta</p>
+        <h2 class="section-title" id="calc-title" data-animate>¿Cuánto tiempo se te va <em>contestando mensajes?</em></h2>
+
+        <div class="as-calc" data-animate data-calc data-whatsapp={WHATSAPP}>
+          <div class="as-calc-inputs">
+            <label class="as-calc-field">
+              <span class="as-calc-label">Consultas que recibís por semana</span>
+              <span class="as-calc-value"><output data-out="consultas">40</output></span>
+              <input type="range" min="5" max="300" step="5" value="40" data-in="consultas" />
+            </label>
+            <label class="as-calc-field">
+              <span class="as-calc-label">Minutos que te lleva cada una</span>
+              <span class="as-calc-value"><output data-out="minutos">4</output> min</span>
+              <input type="range" min="1" max="15" step="1" value="4" data-in="minutos" />
+            </label>
+            <p class="as-calc-hint">Contá todo: leer, pensar la respuesta, buscar el precio, mandar el enlace y hacer el seguimiento.</p>
+          </div>
+
+          <div class="as-calc-results" aria-live="polite">
+            <div class="as-calc-result">
+              <span class="as-calc-number" data-result="mes">12</span>
+              <span class="as-calc-caption">horas al mes contestando</span>
+            </div>
+            <div class="as-calc-result">
+              <span class="as-calc-number" data-result="jornadas">1,5</span>
+              <span class="as-calc-caption">jornadas de 8 horas al mes</span>
+            </div>
+            <div class="as-calc-result">
+              <span class="as-calc-number" data-result="anio">139</span>
+              <span class="as-calc-caption">horas al año</span>
+            </div>
+            <p class="as-calc-foot">
+              Buena parte de ese tiempo son preguntas repetidas que el asistente puede responder por vos. Y eso sin
+              contar las ventas que hoy se enfrían por contestar tarde.
+            </p>
+            <a class="btn-primary as-calc-cta" href={demoHref} data-calc-cta target="_blank" rel="noopener noreferrer">
+              Quiero recuperar ese tiempo
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── Cómo trabajamos ──────────────────────────────────────────────── -->
+    <section class="as-section" aria-labelledby="pasos-title">
+      <div class="as-wrap as-steps-grid">
+        <div class="as-steps-intro">
+          <p class="section-label" data-animate>Cómo trabajamos</p>
+          <h2 class="section-title" id="pasos-title" data-animate>En cuatro semanas, <em>funcionando</em></h2>
+          <p class="as-steps-lead" data-animate>
+            Vos nos contás cómo trabajás. Nosotros nos ocupamos de todo lo técnico y lo dejamos andando, sin que
+            tengas que aprender ninguna herramienta nueva.
+          </p>
+        </div>
+        <ol class="as-steps">
+          {pasos.map((p) => (
+            <li class="as-step" data-animate>
+              <span class="as-step-when">{p.cuando}</span>
+              <h3 class="as-step-title">{p.titulo}</h3>
+              <p class="as-step-text">{p.texto}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+
+    <!-- ─── Sin riesgo ───────────────────────────────────────────────────── -->
+    <section class="as-section" aria-labelledby="riesgo-title">
+      <div class="as-wrap">
+        <p class="section-label" data-animate>Sin riesgo</p>
+        <h2 class="section-title" id="riesgo-title" data-animate>Probalo con <em>red de seguridad</em></h2>
+        <div class="as-guarantees">
+          {garantias.map((g) => (
+            <article class="as-guarantee" data-animate>
+              <svg class="as-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+              <div>
+                <h3 class="as-guarantee-title">{g.titulo}</h3>
+                <p class="as-guarantee-text">{g.texto}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── Para quién es ────────────────────────────────────────────────── -->
+    <section class="as-section" aria-labelledby="para-title">
+      <div class="as-wrap as-audience">
+        <p class="section-label" data-animate>Para quién es</p>
+        <h2 class="section-title" id="para-title" data-animate>Para negocios que <em>viven de la conversación</em></h2>
+        <ul class="as-chips" data-animate>
+          {rubros.map((r) => <li>{r}</li>)}
+        </ul>
+        <p class="as-audience-note" data-animate>
+          Si recibís más de veinte consultas por semana y sentís que el celular te maneja la agenda, esto es para vos.
+        </p>
+      </div>
+    </section>
+
+    <!-- ─── Preguntas frecuentes ─────────────────────────────────────────── -->
+    <section class="as-section" aria-labelledby="faq-title">
+      <div class="as-wrap as-faq-wrap">
+        <p class="section-label" data-animate>Preguntas frecuentes</p>
+        <h2 class="section-title" id="faq-title" data-animate>Lo que suelen <em>preguntarnos</em></h2>
+        <div class="as-faq">
+          {preguntas.map((q) => (
+            <details class="as-q" data-animate>
+              <summary>
+                {q.p}
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
+              </summary>
+              <p>{q.r}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── Cierre ───────────────────────────────────────────────────────── -->
+    <section class="as-section as-final" aria-labelledby="final-title">
+      <div class="as-wrap">
+        <div class="as-final-card" data-animate>
+          <div class="as-final-glow" aria-hidden="true"></div>
+          <h2 class="as-final-title" id="final-title">Cada consulta que se enfría es <em>una venta que no cerrás.</em></h2>
+          <p class="as-final-sub">En 30 minutos te mostramos qué contestaría el asistente en tu negocio, con tus preguntas reales.</p>
+          <div class="as-final-actions">
+            <a href={demoHref} class="btn-primary" target="_blank" rel="noopener noreferrer">Quiero ver la demo</a>
+            <a href={`mailto:${EMAIL}?subject=${encodeURIComponent('Asistente para WhatsApp e Instagram')}`} class="btn-secondary">Escribinos un mail</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <Footer base="/" />
+</Layout>
+
+<script>
+  // ─── Calculadora de horas ───────────────────────────────────────────────────
+  const calc = document.querySelector<HTMLElement>('[data-calc]');
+
+  if (calc) {
+    const whatsapp = calc.dataset.whatsapp ?? '';
+    const consultas = calc.querySelector<HTMLInputElement>('[data-in="consultas"]');
+    const minutos = calc.querySelector<HTMLInputElement>('[data-in="minutos"]');
+    const outConsultas = calc.querySelector<HTMLOutputElement>('[data-out="consultas"]');
+    const outMinutos = calc.querySelector<HTMLOutputElement>('[data-out="minutos"]');
+    const resMes = calc.querySelector<HTMLElement>('[data-result="mes"]');
+    const resJornadas = calc.querySelector<HTMLElement>('[data-result="jornadas"]');
+    const resAnio = calc.querySelector<HTMLElement>('[data-result="anio"]');
+    const cta = calc.querySelector<HTMLAnchorElement>('[data-calc-cta]');
+
+    const SEMANAS_POR_MES = 4.33;
+    const formato = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
+    const entero = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
+
+    const pintarRango = (input: HTMLInputElement) => {
+      const min = Number(input.min);
+      const max = Number(input.max);
+      const pct = ((Number(input.value) - min) / (max - min)) * 100;
+      input.style.setProperty('--fill', `${pct}%`);
+    };
+
+    const actualizar = () => {
+      if (!consultas || !minutos) return;
+      const c = Number(consultas.value);
+      const m = Number(minutos.value);
+      const horasMes = (c * m * SEMANAS_POR_MES) / 60;
+      const jornadas = horasMes / 8;
+      const horasAnio = horasMes * 12;
+
+      if (outConsultas) outConsultas.textContent = String(c);
+      if (outMinutos) outMinutos.textContent = String(m);
+      if (resMes) resMes.textContent = horasMes < 10 ? formato.format(horasMes) : entero.format(horasMes);
+      if (resJornadas) resJornadas.textContent = formato.format(jornadas);
+      if (resAnio) resAnio.textContent = entero.format(horasAnio);
+
+      pintarRango(consultas);
+      pintarRango(minutos);
+
+      if (cta && whatsapp) {
+        const mensaje = `Hola, calculé que paso unas ${entero.format(Math.max(1, horasMes))} horas al mes contestando mensajes y quiero ver la demo del asistente.`;
+        cta.href = `https://wa.me/${whatsapp}?text=${encodeURIComponent(mensaje)}`;
+      }
+    };
+
+    consultas?.addEventListener('input', actualizar);
+    minutos?.addEventListener('input', actualizar);
+    actualizar();
+  }
+</script>
+
+<style>
+  .as {
+    position: relative;
+    overflow-x: clip;
+    padding-bottom: clamp(80px, 10vw, 140px);
+  }
+
+  .as-wrap {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 clamp(20px, 4vw, 48px);
+  }
+
+  .as-section {
+    padding-top: clamp(96px, 12vw, 160px);
+  }
+
+  .as-section .section-title {
+    margin-bottom: clamp(36px, 5vw, 56px);
+    max-width: 760px;
+  }
+
+  /* ─── Hero ─────────────────────────────────────────────────────────── */
+  .as-hero {
+    position: relative;
+    padding-top: clamp(130px, 16vw, 190px);
+  }
+
+  .as-blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(110px);
+    pointer-events: none;
+    z-index: -1;
+  }
+  .as-blob-1 {
+    width: 520px;
+    height: 520px;
+    background: var(--color-purple-deep);
+    opacity: 0.35;
+    top: 20px;
+    left: -180px;
+  }
+  .as-blob-2 {
+    width: 440px;
+    height: 440px;
+    background: var(--color-green-deep);
+    opacity: 0.18;
+    top: 320px;
+    right: -160px;
+  }
+
+  .as-hero-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: clamp(40px, 6vw, 80px);
+    align-items: center;
+  }
+
+  .as-hero-title {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(40px, 5.6vw, 72px);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    color: var(--color-cream);
+  }
+  .as-hero-title em {
+    font-style: italic;
+    color: var(--color-purple);
+  }
+
+  .as-hero-sub {
+    margin-top: 24px;
+    max-width: 560px;
+    font-size: clamp(17px, 1.4vw, 19px);
+    line-height: 1.6;
+    color: rgba(247, 244, 239, 0.72);
+  }
+
+  .as-hero-actions {
+    margin-top: 36px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .as-hero-points {
+    list-style: none;
+    margin-top: 28px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 22px;
+    font-size: 14px;
+    color: var(--color-ink-muted);
+  }
+  .as-hero-points li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .as-hero-points li::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--color-green);
+  }
+
+  /* Chat de ejemplo */
+  .as-chat {
+    position: relative;
+    max-width: 420px;
+    width: 100%;
+    justify-self: end;
+    border-radius: 28px;
+    background: rgba(20, 20, 22, 0.85);
+    border: 1px solid rgba(247, 244, 239, 0.1);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(184, 169, 217, 0.06);
+    overflow: hidden;
+  }
+  .as-chat-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 18px 20px;
+    border-bottom: 1px solid rgba(247, 244, 239, 0.08);
+  }
+  .as-chat-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-serif);
+    font-size: 18px;
+    color: #0a0a0a;
+    background: linear-gradient(140deg, var(--color-purple), var(--color-green));
+  }
+  .as-chat-who {
+    display: grid;
+    gap: 2px;
+  }
+  .as-chat-who strong {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--color-cream);
+  }
+  .as-chat-who span {
+    font-size: 12px;
+    color: var(--color-green);
+  }
+  .as-chat-body {
+    display: grid;
+    gap: 10px;
+    padding: 20px;
+  }
+  .as-msg {
+    max-width: 85%;
+    padding: 11px 14px 9px;
+    border-radius: 18px;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .as-msg time {
+    display: block;
+    margin-top: 4px;
+    font-size: 10px;
+    text-align: right;
+    opacity: 0.55;
+  }
+  .as-msg-in {
+    justify-self: start;
+    background: rgba(247, 244, 239, 0.08);
+    color: var(--color-cream);
+    border-bottom-left-radius: 6px;
+  }
+  .as-msg-out {
+    justify-self: end;
+    background: rgba(123, 107, 176, 0.42);
+    color: #fff;
+    border-bottom-right-radius: 6px;
+  }
+  .as-chat-note {
+    padding: 0 20px 16px;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-align: center;
+    color: rgba(247, 244, 239, 0.35);
+  }
+
+  /* ─── Dolores ──────────────────────────────────────────────────────── */
+  .as-pains {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .as-pain {
+    padding: 28px;
+    border-radius: 20px;
+    background: rgba(247, 244, 239, 0.04);
+    border: 1px solid rgba(247, 244, 239, 0.08);
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: clamp(19px, 1.7vw, 23px);
+    line-height: 1.4;
+    color: rgba(247, 244, 239, 0.88);
+  }
+  .as-reframe {
+    margin-top: clamp(48px, 6vw, 72px);
+    text-align: center;
+  }
+  .as-reframe-main {
+    font-family: var(--font-serif);
+    font-size: clamp(30px, 3.6vw, 48px);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: var(--color-cream);
+  }
+  .as-reframe-main em {
+    font-style: italic;
+    color: var(--color-purple);
+  }
+  .as-reframe-sub {
+    margin-top: 16px;
+    font-size: 17px;
+    color: var(--color-ink-muted);
+  }
+
+  /* ─── Video ────────────────────────────────────────────────────────── */
+  .as-video {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    border-radius: 24px;
+    overflow: hidden;
+    background: #111;
+    border: 1px solid rgba(247, 244, 239, 0.1);
+  }
+  .as-video iframe,
+  .as-video video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    object-fit: cover;
+  }
+
+  /* ─── Funciones ────────────────────────────────────────────────────── */
+  .as-features {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .as-feature {
+    padding: 28px;
+    border-radius: 22px;
+    background: rgba(247, 244, 239, 0.04);
+    border: 1px solid rgba(247, 244, 239, 0.08);
+    transition: border-color 0.25s, transform 0.25s, background 0.25s;
+  }
+  .as-feature:hover {
+    transform: translateY(-3px);
+    background: rgba(247, 244, 239, 0.06);
+    border-color: rgba(184, 169, 217, 0.35);
+  }
+  .as-feature-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    background: rgba(184, 169, 217, 0.12);
+    color: var(--color-purple);
+    margin-bottom: 22px;
+  }
+  .as-feature-icon svg,
+  .as-check,
+  .as-q summary svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .as-feature-icon svg {
+    width: 22px;
+    height: 22px;
+  }
+  .as-feature-title {
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--color-cream);
+  }
+  .as-feature-text {
+    margin-top: 10px;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--color-ink-muted);
+  }
+
+  /* ─── Puente ───────────────────────────────────────────────────────── */
+  .as-bridge {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid rgba(247, 244, 239, 0.12);
+  }
+  .as-bridge-step {
+    padding: 32px 28px 8px 0;
+  }
+  .as-bridge-step + .as-bridge-step {
+    padding-left: 28px;
+    border-left: 1px solid rgba(247, 244, 239, 0.12);
+  }
+  .as-bridge-num {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    color: var(--color-purple-deep);
+  }
+  .as-bridge-name {
+    margin-top: 10px;
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(32px, 3.4vw, 44px);
+    color: var(--color-cream);
+  }
+  .as-bridge-text {
+    margin-top: 12px;
+    font-size: 16px;
+    line-height: 1.55;
+    color: rgba(247, 244, 239, 0.7);
+    max-width: 320px;
+  }
+
+  /* ─── Calculadora ──────────────────────────────────────────────────── */
+  .as-calc {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-radius: 28px;
+    overflow: hidden;
+    border: 1px solid rgba(247, 244, 239, 0.1);
+    background: rgba(247, 244, 239, 0.03);
+  }
+  .as-calc-inputs {
+    padding: clamp(28px, 4vw, 48px);
+    display: grid;
+    gap: 36px;
+    align-content: start;
+  }
+  .as-calc-field {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    gap: 14px 16px;
+  }
+  .as-calc-label {
+    font-size: 15px;
+    color: rgba(247, 244, 239, 0.75);
+  }
+  .as-calc-value {
+    font-family: var(--font-serif);
+    font-size: 28px;
+    color: var(--color-cream);
+  }
+  .as-calc-field input {
+    grid-column: 1 / -1;
+    --fill: 0%;
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 100px;
+    background: linear-gradient(to right, var(--color-purple) var(--fill), rgba(247, 244, 239, 0.12) var(--fill));
+    outline: none;
+  }
+  .as-calc-field input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--color-cream);
+    border: 4px solid var(--color-purple-deep);
+    box-shadow: 0 0 0 6px rgba(184, 169, 217, 0.15);
+  }
+  .as-calc-field input::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--color-cream);
+    border: 4px solid var(--color-purple-deep);
+  }
+  .as-calc-field input:focus-visible {
+    box-shadow: 0 0 0 3px rgba(184, 169, 217, 0.5);
+  }
+  .as-calc-hint {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--color-ink-muted);
+  }
+  .as-calc-results {
+    padding: clamp(28px, 4vw, 48px);
+    background: rgba(184, 232, 174, 0.06);
+    border-left: 1px solid rgba(247, 244, 239, 0.08);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    align-content: start;
+  }
+  .as-calc-result {
+    display: grid;
+    gap: 6px;
+  }
+  .as-calc-number {
+    font-family: var(--font-serif);
+    font-size: clamp(40px, 4.6vw, 60px);
+    line-height: 1;
+    color: var(--color-green);
+  }
+  .as-calc-caption {
+    font-size: 13px;
+    line-height: 1.4;
+    color: rgba(247, 244, 239, 0.7);
+  }
+  .as-calc-foot {
+    grid-column: 1 / -1;
+    font-size: 15px;
+    line-height: 1.55;
+    color: rgba(247, 244, 239, 0.75);
+  }
+  .as-calc-cta {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  /* ─── Pasos ────────────────────────────────────────────────────────── */
+  .as-steps-grid {
+    display: grid;
+    grid-template-columns: 0.9fr 1.1fr;
+    gap: clamp(32px, 6vw, 96px);
+    align-items: start;
+  }
+  .as-steps-intro {
+    position: sticky;
+    top: 120px;
+  }
+  .as-steps-lead {
+    font-size: 17px;
+    line-height: 1.6;
+    color: rgba(247, 244, 239, 0.72);
+    max-width: 440px;
+  }
+  .as-steps {
+    list-style: none;
+    display: grid;
+  }
+  .as-step {
+    position: relative;
+    padding: 0 0 36px 36px;
+    border-left: 1px solid rgba(247, 244, 239, 0.14);
+  }
+  .as-step:last-child {
+    padding-bottom: 0;
+    border-left-color: transparent;
+  }
+  .as-step::before {
+    content: '';
+    position: absolute;
+    left: -7px;
+    top: 2px;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: #0a0a0a;
+    border: 2px solid var(--color-purple);
+  }
+  .as-step:last-child::before {
+    border-color: var(--color-green);
+  }
+  .as-step-when {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-purple);
+  }
+  .as-step-title {
+    margin-top: 6px;
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--color-cream);
+  }
+  .as-step-text {
+    margin-top: 8px;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--color-ink-muted);
+  }
+
+  /* ─── Garantías ────────────────────────────────────────────────────── */
+  .as-guarantees {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .as-guarantee {
+    display: flex;
+    gap: 18px;
+    padding: 28px;
+    border-radius: 22px;
+    background: rgba(247, 244, 239, 0.04);
+    border: 1px solid rgba(247, 244, 239, 0.08);
+  }
+  .as-check {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    padding: 5px;
+    border-radius: 50%;
+    color: #0a0a0a;
+    background: var(--color-green);
+    stroke-width: 3;
+  }
+  .as-guarantee-title {
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--color-cream);
+  }
+  .as-guarantee-text {
+    margin-top: 6px;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--color-ink-muted);
+  }
+
+  /* ─── Para quién es ────────────────────────────────────────────────── */
+  .as-chips {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .as-chips li {
+    padding: 12px 20px;
+    border-radius: 100px;
+    font-size: 15px;
+    color: var(--color-cream);
+    background: rgba(184, 169, 217, 0.1);
+    border: 1px solid rgba(184, 169, 217, 0.25);
+  }
+  .as-audience-note {
+    margin-top: 28px;
+    max-width: 620px;
+    font-size: 17px;
+    line-height: 1.6;
+    color: rgba(247, 244, 239, 0.72);
+  }
+
+  /* ─── FAQ ──────────────────────────────────────────────────────────── */
+  .as-faq-wrap {
+    max-width: 900px;
+  }
+  .as-faq {
+    border-top: 1px solid rgba(247, 244, 239, 0.12);
+  }
+  .as-q {
+    border-bottom: 1px solid rgba(247, 244, 239, 0.12);
+  }
+  .as-q summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 24px 0;
+    font-size: clamp(17px, 1.5vw, 19px);
+    font-weight: 500;
+    color: var(--color-cream);
+    cursor: pointer;
+  }
+  .as-q summary::-webkit-details-marker {
+    display: none;
+  }
+  .as-q summary svg {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    color: var(--color-purple);
+    transition: transform 0.25s;
+  }
+  .as-q[open] summary svg {
+    transform: rotate(45deg);
+  }
+  .as-q p {
+    padding: 0 40px 24px 0;
+    font-size: 16px;
+    line-height: 1.6;
+    color: rgba(247, 244, 239, 0.72);
+  }
+
+  /* ─── Cierre ───────────────────────────────────────────────────────── */
+  .as-final-card {
+    position: relative;
+    overflow: hidden;
+    padding: clamp(48px, 7vw, 96px) clamp(24px, 6vw, 80px);
+    border-radius: 32px;
+    text-align: center;
+    background: rgba(247, 244, 239, 0.03);
+    border: 1px solid rgba(184, 169, 217, 0.2);
+  }
+  .as-final-glow {
+    position: absolute;
+    inset: auto 0 -60% 0;
+    height: 120%;
+    background: radial-gradient(ellipse at center, rgba(123, 107, 176, 0.35), transparent 60%);
+    pointer-events: none;
+  }
+  .as-final-title {
+    position: relative;
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(32px, 4.4vw, 56px);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    color: var(--color-cream);
+    max-width: 820px;
+    margin: 0 auto;
+  }
+  .as-final-title em {
+    font-style: italic;
+    color: var(--color-purple);
+  }
+  .as-final-sub {
+    position: relative;
+    margin: 20px auto 0;
+    max-width: 560px;
+    font-size: 17px;
+    line-height: 1.6;
+    color: rgba(247, 244, 239, 0.72);
+  }
+  .as-final-actions {
+    position: relative;
+    margin-top: 36px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  /* ─── Responsive ───────────────────────────────────────────────────── */
+  @media (max-width: 960px) {
+    .as-hero-grid,
+    .as-steps-grid,
+    .as-calc {
+      grid-template-columns: 1fr;
+    }
+    .as-chat {
+      justify-self: center;
+    }
+    .as-steps-intro {
+      position: static;
+    }
+    .as-features {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .as-calc-results {
+      border-left: 0;
+      border-top: 1px solid rgba(247, 244, 239, 0.08);
+    }
+  }
+
+  @media (max-width: 640px) {
+    .as-pains,
+    .as-features,
+    .as-guarantees {
+      grid-template-columns: 1fr;
+    }
+    .as-bridge {
+      grid-template-columns: 1fr;
+    }
+    .as-bridge-step,
+    .as-bridge-step + .as-bridge-step {
+      padding: 28px 0 24px;
+      border-left: 0;
+      border-bottom: 1px solid rgba(247, 244, 239, 0.12);
+    }
+    .as-calc-results {
+      grid-template-columns: 1fr 1fr;
+    }
+    .as-calc-result:first-child {
+      grid-column: 1 / -1;
+    }
+    .as-hero-actions a {
+      flex: 1 1 auto;
+      text-align: center;
+      justify-content: center;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .as-feature,
+    .as-q summary svg {
+      transition: none;
+    }
+  }
+</style>
