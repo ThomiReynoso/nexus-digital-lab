@@ -1,6 +1,6 @@
 # Hero "Singularity": interactive particle scene
 
-Status: awaiting approval
+Status: approved, with performance and SEO requirements added at the user's request
 
 ## Intent
 
@@ -67,6 +67,12 @@ At 768px and below, the scene is reframed with the glow and silhouettes centered
 - Starting budget: about 90k particles on desktop and 30k on mobile, tuned on real devices.
 - Pixel ratio capped at 2 on desktop and 1.5 on mobile.
 - Rendering pauses when the hero is off screen or the tab is hidden.
+- At most 60 frames per second, 30 while nothing is interacting, and a cap on total pixels for large screens.
+- On slow machines quality steps down automatically, ending in the still image. Visitors with data saving enabled get only the still.
+
+### SEO
+
+The text stays as server-rendered HTML and metadata does not change. The scene loads after the page has finished loading, and layers never shift the layout. Lighthouse results must not regress against `main`.
 
 ### Fallback
 

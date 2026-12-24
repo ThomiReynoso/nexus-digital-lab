@@ -1,12 +1,15 @@
 import { Geometry, Mesh, Program, Renderer, Texture } from 'ogl';
 
 import { createParticles, KIND, ridgeY, type Framing, type ParticleSet } from './layout.ts';
+import { cappedPixelRatio, evenFirstOrder, QUALITY, type QualityLevel } from './quality.ts';
 import type { ScatterGrid } from './scatter-grid.ts';
 import { fragment, vertex } from './shaders.ts';
 
 export interface SceneRenderer {
   /** Size in CSS pixels. The canvas keeps whatever size its CSS gives it. */
   resize(width: number, height: number): void;
+  /** Lowers the cost without rebuilding buffers. QUALITY.still is up to the caller. */
+  setQuality(level: QualityLevel): void;
   render(timeSeconds: number): void;
   dispose(): void;
 }
@@ -88,11 +91,13 @@ export function createSceneRenderer(
   program.setBlendFunc(gl.ONE, gl.ONE);
 
   const particles = createParticles(framing, PARTICLE_SEED);
+  const order = evenFirstOrder(particles.count);
+  const attribute = (size: number, data: Float32Array) => ({ size, data: reorder(data, size, order) });
   const geometry = new Geometry(renderer.gl, {
-    position: { size: 3, data: particles.position },
-    seed: { size: 4, data: particles.seed },
-    kind: { size: 1, data: particles.kind },
-    crest: { size: 1, data: crestDistances(framing, particles) },
+    position: attribute(3, particles.position),
+    seed: attribute(4, particles.seed),
+    kind: attribute(1, particles.kind),
+    crest: attribute(1, crestDistances(framing, particles)),
   });
 
   // Positions are not in world space, so bounds-based culling would be meaningless.
@@ -105,10 +110,14 @@ export function createSceneRenderer(
 
   let gridWasResting = false;
   let disposed = false;
+  let quality: QualityLevel = QUALITY.full;
+  let size = { width: 0, height: 0 };
 
   const resize = (width: number, height: number) => {
     if (disposed || !(width > 0 && height > 0)) return;
-    const pixelRatio = Math.min(window.devicePixelRatio || 1, framing.maxPixelRatio);
+    size = { width, height };
+    const maxRatio = quality >= QUALITY.onePixelRatio ? 1 : framing.maxPixelRatio;
+    const pixelRatio = cappedPixelRatio(width, height, window.devicePixelRatio, maxRatio);
     // Set directly instead of setSize(), which would override the canvas CSS.
     renderer.width = canvas.width = Math.round(width * pixelRatio);
     renderer.height = canvas.height = Math.round(height * pixelRatio);
@@ -121,6 +130,13 @@ export function createSceneRenderer(
 
   return {
     resize,
+    setQuality(level) {
+      if (disposed) return;
+      quality = level;
+      const half = level >= QUALITY.halfParticles;
+      geometry.setDrawRange(0, half ? Math.ceil(particles.count / 2) : particles.count);
+      resize(size.width, size.height);
+    },
     render(timeSeconds) {
       // A frame already queued by the caller may still arrive after dispose().
       if (disposed) return;
@@ -153,6 +169,12 @@ function buildFailure(gl: WebGL2RenderingContext, program: Program): string | nu
     gl.getProgramInfoLog(program.program),
   ];
   return logs.filter(Boolean).join('\n') || 'no GL log available';
+}
+
+function reorder(data: Float32Array, size: number, order: Uint32Array): Float32Array {
+  const sorted = new Float32Array(data.length);
+  order.forEach((from, to) => sorted.set(data.subarray(from * size, (from + 1) * size), to * size));
+  return sorted;
 }
 
 /** How far each dune particle sits below its ridge; zero for every other kind. */

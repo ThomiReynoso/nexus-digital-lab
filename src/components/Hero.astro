@@ -1,16 +1,38 @@
 ---
+import { FRAMINGS } from '../scripts/hero-scene/layout.ts';
+
+const percent = (fraction: number) => `${fraction * 100}%`;
+const { desktop, mobile } = FRAMINGS;
+const focusX = percent(desktop.focus.x);
+const focusY = percent(desktop.focus.y);
+const mobileFocusX = percent(mobile.focus.x);
+const mobileFocusY = percent(mobile.focus.y);
 ---
 
 <section class="hero" id="hero">
-  <!-- Background image -->
-  <div class="hero-bg-wrapper">
-    <img class="hero-bg-img" src="/hero3.webp" alt="" aria-hidden="true" fetchpriority="high" loading="eager" />
-  </div>
-  <div class="hero-bg-overlay"></div>
-
-  <!-- Background blobs -->
-  <div class="hero-blob blob-1"></div>
-  <div class="hero-blob blob-2"></div>
+  <!-- Decorative scene, bottom to top: still image, core light, particles, figures, shade -->
+  <picture class="hero-still" aria-hidden="true">
+    <source media="(max-width: 768px)" srcset="/hero-singularity-mobile.webp" width="780" height="1688" />
+    <img src="/hero-singularity-desktop.webp" alt="" width="1920" height="1080" fetchpriority="high" />
+  </picture>
+  <div class="hero-core" aria-hidden="true"></div>
+  <canvas class="hero-canvas" aria-hidden="true"></canvas>
+  <svg class="hero-figures" viewBox="80 132 610 748" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="hero-shadow" gradientUnits="userSpaceOnUse" x1="520" y1="550" x2="120" y2="870">
+        <stop offset="0" stop-color="#000" stop-opacity="0.65" />
+        <stop offset="1" stop-color="#000" stop-opacity="0.3" />
+      </linearGradient>
+    </defs>
+    <path fill="url(#hero-shadow)" d="M447 552H492L112 878L84 860ZM607 552H652L272 878L244 860Z" />
+    <g fill="#000">
+      <circle cx="475" cy="184" r="35" />
+      <path d="M432 232H518L527 372H505L519 555H485L475 425L465 555H431L445 372H423Z" />
+      <circle cx="632" cy="166" r="35" />
+      <path d="M586 214H678L686 370H664L679 555H644L632 420L620 555H585L600 370H577Z" />
+    </g>
+  </svg>
+  <div class="hero-shade" aria-hidden="true"></div>
 
   <!-- Content -->
   <div class="hero-left">
@@ -28,75 +50,90 @@
   </div>
 </section>
 
-<style>
+<style define:vars={{ focusX, focusY, mobileFocusX, mobileFocusY }}>
   .hero {
     min-height: 100vh;
     display: flex;
     align-items: center;
     padding-top: 80px;
     position: relative;
-    overflow: clip; /* clip decorative blobs/bg without clipping text in child stacking contexts */
+    overflow: clip; /* clip the scene without clipping text in child stacking contexts */
+    background: #0A0A0A;
+    --scene-x: var(--focusX);
+    --scene-y: var(--focusY);
   }
 
-  .hero-bg-wrapper {
+  .hero-still,
+  .hero-core,
+  .hero-canvas,
+  .hero-figures,
+  .hero-shade {
     position: absolute;
-    inset: -8%;
-    z-index: 0;
-    will-change: transform;
     pointer-events: none;
   }
 
-  .hero-bg-img {
+  .hero-still,
+  .hero-core,
+  .hero-canvas,
+  .hero-shade {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .hero-still,
+  .hero-canvas {
+    transition: opacity 0.8s ease;
+  }
+
+  /* The focus of the image stays on the focus of the hero at any aspect ratio */
+  .hero-still img {
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: center;
-    display: block;
-    animation: kenburns 18s ease-in-out infinite alternate;
-    transform-origin: center center;
-    will-change: transform;
-    opacity: 0.65;
+    object-position: var(--scene-x) var(--scene-y);
   }
 
-  @keyframes kenburns {
-    0%   { transform: scale(1.0) translate(0%, 0%); }
-    33%  { transform: scale(1.07) translate(-1.5%, 0.5%); }
-    66%  { transform: scale(1.04) translate(1%, -1%); }
-    100% { transform: scale(1.09) translate(-0.5%, 1%); }
+  .hero-core {
+    background: radial-gradient(
+      circle 26vmin at var(--scene-x) var(--scene-y),
+      rgba(255, 255, 255, 0.95) 0%,
+      rgba(226, 250, 208, 0.75) 14%,
+      rgba(184, 232, 174, 0.3) 34%,
+      rgba(111, 207, 90, 0.09) 62%,
+      transparent 100%
+    );
   }
 
-  .hero-bg-overlay {
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(ellipse at 60% 50%, transparent 20%, rgba(10,10,10,0.55) 60%, #0A0A0A 90%);
-    z-index: 1;
-    pointer-events: none;
+  .hero-canvas {
+    opacity: 0;
   }
 
-.hero-blob {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(80px);
-    opacity: 0.45;
-    pointer-events: none;
+  .hero[data-scene="live"] .hero-canvas {
+    opacity: 1;
   }
 
-  .blob-1 {
-    width: 500px;
-    height: 500px;
-    background: rgba(123, 107, 176, 0.35);
-    top: -100px;
-    right: -100px;
-    animation: float 8s ease-in-out infinite;
+  .hero[data-scene="live"] .hero-still {
+    opacity: 0;
   }
 
-  .blob-2 {
-    width: 400px;
-    height: 400px;
-    background: rgba(90, 138, 82, 0.25);
-    bottom: -80px;
-    left: 10%;
-    animation: float 10s ease-in-out infinite 2s;
+  /* The figures are 7% of the hero height; the offsets put the glow behind their torsos */
+  .hero-figures {
+    left: var(--scene-x);
+    top: var(--scene-y);
+    height: 12.4%;
+    aspect-ratio: 610 / 748;
+    transform: translate(-77.7%, -22.5%);
+  }
+
+  .hero-shade {
+    background: linear-gradient(
+      to right,
+      rgba(10, 10, 10, 0.85) 0%,
+      rgba(10, 10, 10, 0.6) 34%,
+      transparent 62%
+    );
   }
 
   .hero-left {
@@ -204,18 +241,24 @@
   /* Responsive */
   @media (max-width: 768px) {
     .hero {
-      min-height: auto;
+      min-height: 100svh;
       padding-top: 80px;
+      padding-bottom: 34svh;
+      --scene-x: var(--mobileFocusX);
+      --scene-y: var(--mobileFocusY);
     }
 
-    .hero-bg-overlay {
-      background:
-        radial-gradient(ellipse at 50% 38%, transparent 8%, rgba(10,10,10,0.42) 52%, rgba(10,10,10,0.82) 92%),
-        linear-gradient(to bottom, rgba(10,10,10,0.1) 0%, rgba(10,10,10,0.38) 100%);
+    .hero-shade {
+      background: linear-gradient(
+        to bottom,
+        rgba(10, 10, 10, 0.55) 0%,
+        rgba(10, 10, 10, 0.6) 48%,
+        transparent 74%
+      );
     }
 
     .hero-left {
-      padding: 60px 24px 60px;
+      padding: 24px 24px 0;
       align-items: center;
       text-align: center;
     }
@@ -253,6 +296,11 @@
 <script>
   import gsap from 'gsap';
   import SplitType from 'split-type';
+  import { mountHeroScene } from '../scripts/hero-scene/mount.ts';
+
+  const hero = document.getElementById('hero');
+  const canvas = hero?.querySelector<HTMLCanvasElement>('.hero-canvas');
+  if (hero && canvas) mountHeroScene(hero, canvas);
 
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -263,7 +311,6 @@
     const heroSub = document.querySelector('.hero-sub') as HTMLElement;
     const heroActions = document.querySelector('.hero-actions') as HTMLElement;
     const ctaButtons = document.querySelectorAll('.hero-actions a');
-    const blobs = document.querySelectorAll('.hero-blob');
 
     if (!heroTitle) return;
 
@@ -276,7 +323,6 @@
       gsap.set(heroTitle, { visibility: 'visible', opacity: 1, y: 0 });
       gsap.set(chars, { opacity: 1, y: 0 });
       gsap.set([heroTag, heroSub, ctaButtons], { opacity: 1, y: 0 });
-      gsap.set(blobs, { scale: 1, opacity: 0.45 });
       return;
     }
 
@@ -286,7 +332,6 @@
     gsap.set(heroSub, { opacity: 0, y: 20 });
     gsap.set(heroTag, { opacity: 0, y: -10 });
     gsap.set(ctaButtons, { opacity: 0, scale: 0.92 });
-    gsap.set(blobs, { scale: 0.5, opacity: 0 });
 
     // ─── Choreographed entrance timeline ──────────────────────────────────────
     const tl = gsap.timeline({ delay: 0.1 });
@@ -324,15 +369,6 @@
       stagger: 0.08,
       ease: 'back.out(1.5)',
     }, '-=0.25');
-
-    // 5. Blobs fade in with scale
-    tl.to(blobs, {
-      scale: 1,
-      opacity: 0.45,
-      duration: 1.2,
-      stagger: 0.2,
-      ease: 'power2.out',
-    }, '-=0.6');
 
     // ─── Color wave + scale hover effect on title chars ───────────────────────
     const originalColors: string[] = [];
@@ -412,34 +448,6 @@
         });
       });
     });
-
-    // ─── Parallax on blobs via mousemove ──────────────────────────────────────
-    const heroEl = document.querySelector('#hero') as HTMLElement;
-    const blob1 = document.querySelector('.blob-1') as HTMLElement;
-    const blob2 = document.querySelector('.blob-2') as HTMLElement;
-
-    if (heroEl && blob1 && blob2) {
-      heroEl.addEventListener('mousemove', (e: MouseEvent) => {
-        const rect = heroEl.getBoundingClientRect();
-        const normX = (e.clientX - rect.left) / rect.width - 0.5;
-        const normY = (e.clientY - rect.top) / rect.height - 0.5;
-
-        gsap.to(blob1, {
-          x: normX * 40,
-          y: normY * 30,
-          duration: 1.5,
-          ease: 'power2.out',
-          overwrite: 'auto',
-        });
-        gsap.to(blob2, {
-          x: normX * -25,
-          y: normY * -20,
-          duration: 2,
-          ease: 'power2.out',
-          overwrite: 'auto',
-        });
-      });
-    }
   }
 
   // Listen for the preloader-done event dispatched from Layout.astro,

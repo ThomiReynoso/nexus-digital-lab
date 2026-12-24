@@ -599,34 +599,6 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? 'https://calaxstu
         });
       });
 
-      // ─── Hero parallax ──────────────────────────────────────────────────────────
-      const heroSection = document.querySelector('#hero');
-      if (heroSection && !prefersReducedMotion) {
-        // Blobs move at different rates
-        gsap.to('.blob-1', {
-          y: -120,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: '#hero',
-            start: 'top top',
-            end: 'bottom top',
-            scrub: 1.5,
-          },
-        });
-
-        gsap.to('.blob-2', {
-          y: -60,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: '#hero',
-            start: 'top top',
-            end: 'bottom top',
-            scrub: 2,
-          },
-        });
-
-      }
-
       // ─── Portfolio card 3D tilt ──────────────────────────────────────────────────
       if (!prefersReducedMotion) document.querySelectorAll('.pcard').forEach(card => {
         card.addEventListener('mousemove', (e) => {
@@ -720,34 +692,6 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? 'https://calaxstu
               end: () => `+=${getDistance()}`,
               invalidateOnRefresh: true,
             },
-          });
-        });
-      }
-
-      // ─── Hero image mouse parallax ────────────────────────────────────────────────
-      const heroBgWrapper = document.querySelector('.hero-bg-wrapper') as HTMLElement;
-      const heroEl = document.querySelector('#hero') as HTMLElement;
-
-      if (heroBgWrapper && heroEl && !prefersReducedMotion) {
-        heroEl.addEventListener('mousemove', (e: MouseEvent) => {
-          const rect = heroEl.getBoundingClientRect();
-          const x = ((e.clientX - rect.left) / rect.width - 0.5) * 18;
-          const y = ((e.clientY - rect.top) / rect.height - 0.5) * 12;
-          gsap.to(heroBgWrapper, {
-            x,
-            y,
-            duration: 1.8,
-            ease: 'power2.out',
-            overwrite: 'auto',
-          });
-        });
-
-        heroEl.addEventListener('mouseleave', () => {
-          gsap.to(heroBgWrapper, {
-            x: 0,
-            y: 0,
-            duration: 2,
-            ease: 'power3.out',
           });
         });
       }

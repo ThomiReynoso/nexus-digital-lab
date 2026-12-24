@@ -307,7 +307,21 @@ Remove blob CSS, the blob entrance tween and the blob mouse handler from `Hero.a
   - Use a 64x36 grid on desktop and 36x64 on mobile.
   - Run frames only while the hero intersects the viewport and the document is visible.
   - Resize with `ResizeObserver`. Rebuild the renderer when the 768px media query changes.
-  - On `webglcontextlost`, a renderer error or reduced motion, stop and remove `data-scene`. Log renderer errors with `console.warn`. Restart on `webglcontextrestored`, or when reduced motion is switched off.
+  - On `webglcontextlost`, a renderer error or reduced motion, stop and remove `data-scene`. Log renderer errors with `console.warn`. Call `preventDefault()` on the `webglcontextlost` event, because the browser never fires `webglcontextrestored` without it. Restart on `webglcontextrestored` with a fully rebuilt renderer, or when reduced motion is switched off.
+
+- [ ] **Step 3a: Keep the scene light**
+
+  - Cap rendering at 60 frames per second on faster screens, and at 30 while the pointer is idle and the grid is resting.
+  - Cap the drawing buffer at 3.7 million pixels by lowering the pixel ratio, so 4K screens do not multiply the work. Implement as `cappedPixelRatio(width: number, height: number, deviceRatio: number, maxRatio: number): number` in `src/scripts/hero-scene/quality.ts`, with Node tests in `tests/hero-scene/quality.test.ts`.
+  - If the median frame interval over 60 active 60 fps frames exceeds 24 ms, step quality down: pixel ratio 1, then half the particles, then stop and show the still. Never step back up during a visit. Put the decision in `quality.ts` as a pure, tested `class QualityGovernor { sample(intervalMs: number): 0 | 1 | 2 | 3; reset(): void }`, where `reset` clears samples and keeps the level. Call it after pauses and frame-rate changes.
+  - Do not start the scene, or download OGL, when `navigator.connection.saveData` is true.
+  - `SceneRenderer` may gain a quality setter; halving particles must not rebuild buffers.
+
+- [ ] **Step 3b: Protect SEO and loading**
+
+  - The headline, copy and links stay as server-rendered HTML. Metadata, headings and structured data do not change.
+  - The still has explicit dimensions, `fetchpriority="high"` and no lazy loading. Every layer is absolutely positioned, so nothing shifts.
+  - The scene chunk is requested only after the window `load` event and an idle callback, and OGL is absent from the initial page scripts.
 
 - [ ] **Step 4: Check in the browser** with `pnpm dev`, at 1440x900 and 390x844
 
@@ -337,6 +351,10 @@ Tune until the ridges, stream curve, glow and figures match the composition, and
 - [ ] **Step 2: Measure performance**
 
 Sample `requestAnimationFrame` intervals for 10 seconds while moving the pointer. Target: median at or under 17 ms on desktop. If it misses, reduce `count` before any other setting. Report that phone performance is unverified until it is tried on a real phone.
+
+- [ ] **Step 2a: Compare against `main`**
+
+Run Lighthouse on production builds of `main` and this branch, mobile and desktop, median of three runs each. After Step 3 creates the stills, this branch must not be worse than `main` in SEO score or CLS, and LCP and total blocking time must be within 5%. Also compare the text and head metadata of the two built `index.html` files: they must be identical. Report JS heap and transferred bytes for both. Build `main` in a temporary `git worktree` under the scratchpad and remove it afterwards.
 
 - [ ] **Step 3: Export the stills**
 
