@@ -119,6 +119,16 @@ for (const hz of [60, 120]) {
   });
 }
 
+test('very slow movement never builds up more scatter than normal movement', () => {
+  for (const hz of [60, 120]) {
+    const normal = sweep(0.5, hz);
+    for (const speed of [0.01, 0.03, 0.06, 0.1, 0.2]) {
+      const slow = sweep(speed, hz);
+      assert.ok(slow <= normal, `speed ${speed} at ${hz} Hz: ${slow} against ${normal}`);
+    }
+  }
+});
+
 test('scatter does not depend on the frame rate', () => {
   for (const speed of [0.1, 0.3, 1, 4]) {
     const at60 = sweep(speed, 60);

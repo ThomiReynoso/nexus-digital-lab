@@ -15,6 +15,9 @@ export interface SceneRenderer {
 }
 
 const PARTICLE_SEED = 7;
+// CSS pixels of the size the scene was tuned at.
+const REFERENCE_AREA = 1316 * 740;
+const MAX_POINT_GROWTH = 1.4;
 
 const CONTEXT_ATTRIBUTES: WebGLContextAttributes = {
   alpha: true,
@@ -58,7 +61,7 @@ export function createSceneRenderer(
   const uniforms = {
     uTime: { value: 0 },
     uAspect: { value: 1 },
-    uPixelRatio: { value: 1 },
+    uPointScale: { value: 1 },
     uFocus: { value: [framing.focus.x, framing.focus.y] },
     uStream: { value: framing.stream.map(({ x, y }) => [x, y]) },
     uGrid: { value: texture },
@@ -87,8 +90,9 @@ export function createSceneRenderer(
     throw new Error(`Hero scene shaders failed to build: ${failure}`);
   }
 
-  // Additive: the colors are already premultiplied by the fragment shader.
-  program.setBlendFunc(gl.ONE, gl.ONE);
+  // Points cover each other instead of adding up, so dense areas keep their color and grain.
+  // The colors are already premultiplied by the fragment shader.
+  program.setBlendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
   const particles = createParticles(framing, PARTICLE_SEED);
   const order = evenFirstOrder(particles.count);
@@ -123,7 +127,9 @@ export function createSceneRenderer(
     renderer.height = canvas.height = Math.round(height * pixelRatio);
     renderer.dpr = 1;
     uniforms.uAspect.value = width / height;
-    uniforms.uPixelRatio.value = pixelRatio;
+    // Larger screens spread the same points over more area, so each one grows a little.
+    const growth = Math.sqrt(Math.sqrt((width * height) / REFERENCE_AREA));
+    uniforms.uPointScale.value = pixelRatio * Math.min(Math.max(growth, 1), MAX_POINT_GROWTH);
   };
 
   resize(canvas.clientWidth, canvas.clientHeight);

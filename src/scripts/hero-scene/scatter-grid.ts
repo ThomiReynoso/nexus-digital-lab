@@ -2,14 +2,16 @@
 export type Point = { x: number; y: number };
 
 // Distances are in height units (viewport fraction times aspect on the x axis).
-const RADIUS = 0.16;
+const RADIUS = 0.14;
 // Target cell velocity: a minimum plus a term that follows cursor speed, capped.
 const MIN_STRENGTH = 0.05;
-const STRENGTH_PER_SPEED = 0.4;
-const MAX_STRENGTH = 2.5;
+const STRENGTH_PER_SPEED = 0.55;
+const MAX_STRENGTH = 2.2;
+// Seconds of push a cell accepts. Without it a crawling cursor keeps feeding the same cells.
+const REACH_SECONDS = 0.14;
 const MOVEMENT_SHARE = 0.5;
-const STIFFNESS = 28;
-const DAMPING = 7;
+const STIFFNESS = 14;
+const DAMPING = 6;
 const MAX_DT = 0.05;
 const MAX_SUBSTEP = 1 / 120;
 const MAX_OFFSET = 0.35;
@@ -70,7 +72,10 @@ export class ScatterGrid {
         const directionY = pushY / pushSize;
         const i = (row * this.cols + col) * 2;
         const current = this.velocities[i] * directionX + this.velocities[i + 1] * directionY;
-        const boost = strength * (1 - (distance / RADIUS) ** 2) ** 2 - current;
+        const target = strength * (1 - (distance / RADIUS) ** 2) ** 2;
+        const pushed = this.offsets[i] * directionX + this.offsets[i + 1] * directionY;
+        const remaining = Math.min(1, Math.max(0, 1 - pushed / (target * REACH_SECONDS)));
+        const boost = target * remaining - current;
         if (boost <= 0) continue;
 
         this.velocities[i] += directionX * boost;

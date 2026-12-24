@@ -105,7 +105,9 @@ const STAR_HEIGHT = 0.85;
 // Rows relative to the square root of the points on a ridge.
 const ROW_RATIO = 0.5;
 // Exponent above 1 packs rows near the crest.
-const CREST_TIGHTENING = 1.6;
+const CREST_TIGHTENING = 1.4;
+// Below 1 the points keep some of the woven look of a regular grid.
+const GRID_JITTER = 0.5;
 
 /** Monotone cubic interpolation: smooth, and never overshoots the ridge points. */
 export function ridgeY(ridge: Point[], x: number): number {
@@ -149,16 +151,23 @@ export function createParticles(framing: Framing, randomSeed: number): ParticleS
   };
 
   const dunes = Math.round(count * DUNE_SHARE);
+  // Points follow the area under each ridge, so every dune has a similar density.
+  const areas = ridges.map(areaBelow);
+  const totalArea = areas.reduce((sum, area) => sum + area, 0);
+  let remaining = dunes;
   ridges.forEach((ridge, index) => {
-    const points = share(dunes, index, ridges.length);
+    const isLast = index === ridges.length - 1;
+    const points = isLast ? remaining : Math.round((dunes * areas[index]) / totalArea);
+    remaining -= points;
     const rows = Math.round(Math.sqrt(points) * ROW_RATIO);
     for (let row = 0; row < rows; row++) {
       const columns = share(points, row, rows);
       for (let column = 0; column < columns; column++) {
         // Rounded first so y is computed for the x that gets stored.
-        const x = Math.fround((column + random()) / columns);
+        const stagger = row % 2 === 0 ? 0 : 0.5;
+        const x = Math.fround(((column + stagger + random() * GRID_JITTER) % columns) / columns);
         const top = ridgeY(ridge, x);
-        const depthDown = ((row + random()) / rows) ** CREST_TIGHTENING;
+        const depthDown = ((row + random() * GRID_JITTER) / rows) ** CREST_TIGHTENING;
         const below = (1 - top) * depthDown;
         add(KIND.dune, x, top + below, DUNE_DEPTHS[index], below);
       }
@@ -174,6 +183,15 @@ export function createParticles(framing: Framing, randomSeed: number): ParticleS
   while (next < count) add(KIND.star, random(), random() * STAR_HEIGHT, 0);
 
   return { count, position, seed, kind, crest };
+}
+
+/** Area between a ridge and the bottom of the viewport, by the trapezoid rule. */
+function areaBelow(ridge: Point[]): number {
+  let area = 0;
+  for (let i = 1; i < ridge.length; i++) {
+    area += (ridge[i].x - ridge[i - 1].x) * (1 - (ridge[i].y + ridge[i - 1].y) / 2);
+  }
+  return area;
 }
 
 /** Size of one part when total is split into near-equal integer parts. */
