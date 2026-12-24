@@ -3,9 +3,10 @@ export type Point = { x: number; y: number };
 
 // Distances are in height units (viewport fraction times aspect on the x axis).
 const RADIUS = 0.16;
-const MIN_STRENGTH = 0.02;
-const STRENGTH_PER_LENGTH = 9;
-const MAX_STRENGTH = 3;
+// Target cell velocity: a minimum plus a term that follows cursor speed, capped.
+const MIN_STRENGTH = 0.05;
+const STRENGTH_PER_SPEED = 0.4;
+const MAX_STRENGTH = 2.5;
 const MOVEMENT_SHARE = 0.5;
 const STIFFNESS = 28;
 const DAMPING = 7;
@@ -30,12 +31,17 @@ export class ScatterGrid {
     this.velocities = new Float32Array(cols * rows * 2);
   }
 
-  push(from: Point, to: Point, aspect: number): void {
+  /** Idempotent: raises cells to a target velocity instead of adding an impulse per call. */
+  push(from: Point, to: Point, aspect: number, dtSeconds: number): void {
+    const inputs = [from.x, from.y, to.x, to.y, aspect, dtSeconds];
+    if (!inputs.every(Number.isFinite) || aspect <= 0 || dtSeconds <= 0) return;
+
     const startX = from.x * aspect;
     const moveX = to.x * aspect - startX;
     const moveY = to.y - from.y;
     const length = Math.hypot(moveX, moveY);
-    const strength = Math.min(MIN_STRENGTH + STRENGTH_PER_LENGTH * length, MAX_STRENGTH);
+    const speed = length / dtSeconds;
+    const strength = Math.min(MIN_STRENGTH + STRENGTH_PER_SPEED * speed, MAX_STRENGTH);
     const shareX = length > 0 ? (moveX / length) * MOVEMENT_SHARE : 0;
     const shareY = length > 0 ? (moveY / length) * MOVEMENT_SHARE : 0;
 
@@ -53,12 +59,22 @@ export class ScatterGrid {
         const distance = Math.hypot(awayX, awayY);
         if (distance >= RADIUS) continue;
 
-        const impulse = strength * (1 - (distance / RADIUS) ** 2) ** 2;
         const radialX = distance > 0 ? awayX / distance : 0;
         const radialY = distance > 0 ? awayY / distance : 0;
+        const pushX = radialX + shareX;
+        const pushY = radialY + shareY;
+        const pushSize = Math.hypot(pushX, pushY);
+        if (pushSize === 0) continue;
+
+        const directionX = pushX / pushSize;
+        const directionY = pushY / pushSize;
         const i = (row * this.cols + col) * 2;
-        this.velocities[i] += (radialX + shareX) * impulse;
-        this.velocities[i + 1] += (radialY + shareY) * impulse;
+        const current = this.velocities[i] * directionX + this.velocities[i + 1] * directionY;
+        const boost = strength * (1 - (distance / RADIUS) ** 2) ** 2 - current;
+        if (boost <= 0) continue;
+
+        this.velocities[i] += directionX * boost;
+        this.velocities[i + 1] += directionY * boost;
         this.resting = false;
       }
     }

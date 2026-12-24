@@ -60,7 +60,7 @@
   - `constructor(cols: number, rows: number)`
   - `readonly cols: number; readonly rows: number`
   - `readonly offsets: Float32Array`: `cols * rows * 2`, row-major from the top, x/y offsets in height units
-  - `push(from: Point, to: Point, aspect: number): void`, with `type Point = { x: number; y: number }` in viewport fractions
+  - `push(from: Point, to: Point, aspect: number, dtSeconds: number): void`, with `type Point = { x: number; y: number }` in viewport fractions
   - `step(dtSeconds: number): void`
   - `isResting(): boolean`
 
@@ -303,7 +303,7 @@ Remove blob CSS, the blob entrance tween and the blob mouse handler from `Hero.a
 - [ ] **Step 3: Implement `mountHeroScene`**
 
   - Load `renderer.ts` by dynamic import, once the browser is idle.
-  - Listen for `pointermove` and `pointerdown` on `hero` with passive listeners. Push from the previous point to the current one, and reset the previous point on `pointerleave`, `pointerup` for touch, and `pointercancel`.
+  - Listen for `pointermove` and `pointerdown` on `hero` with passive listeners. Once per animation frame, push from the last pushed point to the latest one with the elapsed time, and reset the previous point on `pointerleave`, `pointerup` for touch, and `pointercancel`.
   - Use a 64x36 grid on desktop and 36x64 on mobile.
   - Run frames only while the hero intersects the viewport and the document is visible.
   - Resize with `ResizeObserver`. Rebuild the renderer when the 768px media query changes.
