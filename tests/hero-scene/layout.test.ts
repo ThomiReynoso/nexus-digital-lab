@@ -58,6 +58,42 @@ for (const [name, framing] of Object.entries(FRAMINGS)) {
     });
   });
 
+  test(`${name}: seeds are in [0, 1)`, () => {
+    assert.ok(set.seed.every((value) => value >= 0 && value < 1));
+  });
+
+  test(`${name}: crest is the distance below the ridge of each dune, and zero elsewhere`, () => {
+    const depths = [...new Set(ofKind(KIND.dune).map((i) => set.position[i * 3 + 2]))].sort((a, b) => a - b);
+    assert.equal(set.crest.length, set.count);
+    for (let i = 0; i < set.count; i++) {
+      if (set.kind[i] !== KIND.dune) {
+        assert.equal(set.crest[i], 0);
+        continue;
+      }
+      const [x, y, depth] = set.position.subarray(i * 3, i * 3 + 3);
+      const expected = y - ridgeY(framing.ridges[depths.indexOf(depth)], x);
+      assert.ok(set.crest[i] >= 0 && Math.abs(set.crest[i] - expected) < 1e-6);
+    }
+  });
+
+  test(`${name}: each ridge fills its own columns down to the bottom`, () => {
+    const columns = 50;
+    const bands = 6;
+    const depths = [...new Set(ofKind(KIND.dune).map((i) => set.position[i * 3 + 2]))].sort((a, b) => a - b);
+    const filled = new Set<string>();
+    for (const i of ofKind(KIND.dune)) {
+      const [x, y, depth] = set.position.subarray(i * 3, i * 3 + 3);
+      const ridge = depths.indexOf(depth);
+      const top = ridgeY(framing.ridges[ridge], x);
+      const column = Math.min(columns - 1, Math.floor(x * columns));
+      // Rounding can put a point on the crest a hair above it.
+      const below = Math.max(0, y - top) / (1 - top);
+      const band = Math.min(bands - 1, Math.floor(below * bands));
+      filled.add(`${ridge}:${column}:${band}`);
+    }
+    assert.equal(filled.size, framing.ridges.length * columns * bands);
+  });
+
   test(`${name}: the same seed gives the same scene`, () => {
     assert.deepEqual(createParticles(framing, 7).position, set.position);
   });

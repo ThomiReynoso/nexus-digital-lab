@@ -91,6 +91,8 @@ export interface ParticleSet {
   seed: Float32Array;
   /** One KIND value per particle. */
   kind: Float32Array;
+  /** Distance below the ridge per dune particle, in viewport fractions; zero for other kinds. */
+  crest: Float32Array;
 }
 
 // Stars take whatever remains of the budget (2%).
@@ -135,12 +137,14 @@ export function createParticles(framing: Framing, randomSeed: number): ParticleS
   const position = new Float32Array(count * 3);
   const seed = new Float32Array(count * 4);
   const kind = new Float32Array(count);
+  const crest = new Float32Array(count);
   let next = 0;
 
-  const add = (particleKind: number, x: number, y: number, depth: number) => {
+  const add = (particleKind: number, x: number, y: number, depth: number, below = 0) => {
     position.set([x, y, depth], next * 3);
     for (let i = 0; i < 4; i++) seed[next * 4 + i] = randomFloat32(random);
     kind[next] = particleKind;
+    crest[next] = below;
     next++;
   };
 
@@ -155,7 +159,8 @@ export function createParticles(framing: Framing, randomSeed: number): ParticleS
         const x = Math.fround((column + random()) / columns);
         const top = ridgeY(ridge, x);
         const depthDown = ((row + random()) / rows) ** CREST_TIGHTENING;
-        add(KIND.dune, x, top + (1 - top) * depthDown, DUNE_DEPTHS[index]);
+        const below = (1 - top) * depthDown;
+        add(KIND.dune, x, top + below, DUNE_DEPTHS[index], below);
       }
     }
   });
@@ -168,7 +173,7 @@ export function createParticles(framing: Framing, randomSeed: number): ParticleS
 
   while (next < count) add(KIND.star, random(), random() * STAR_HEIGHT, 0);
 
-  return { count, position, seed, kind };
+  return { count, position, seed, kind, crest };
 }
 
 /** Size of one part when total is split into near-equal integer parts. */

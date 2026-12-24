@@ -1,5 +1,12 @@
-import { FRAMINGS } from './layout.ts';
-import { QUALITY, QualityGovernor, type QualityLevel } from './quality.ts';
+import { FRAMINGS, type FramingName } from './layout.ts';
+import {
+  FRAME_RATE,
+  planFrame,
+  QUALITY,
+  QualityGovernor,
+  type FrameClock,
+  type QualityLevel,
+} from './quality.ts';
 import type { createSceneRenderer, SceneRenderer } from './renderer.ts';
 import { ScatterGrid, type Point } from './scatter-grid.ts';
 
@@ -18,20 +25,18 @@ interface NetworkNavigator extends Navigator {
 
 const MOBILE_QUERY = '(max-width: 768px)';
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
-const GRID: Record<'desktop' | 'mobile', GridSize> = {
+const GRID: Record<FramingName, GridSize> = {
   desktop: { cols: 64, rows: 36 },
   mobile: { cols: 36, rows: 64 },
 };
 
-const ACTIVE_FPS = 60;
-const IDLE_FPS = 30;
 // How long the pointer counts as active after it last moved.
 const POINTER_ACTIVE_MS = 500;
-// Lets a frame through when the display refreshes slightly before it is due.
-const FRAME_TOLERANCE_MS = 2;
 const MAX_FRAME_SECONDS = 0.1;
 const SETTLE_STEP_SECONDS = 0.05;
 const IDLE_TIMEOUT_MS = 2000;
+// The canvas fades out over 0.8 s in Hero.astro. The margin covers a late transition start.
+const FREE_BUFFER_MS = 900;
 
 /**
  * Runs the particle scene on the canvas and marks the hero with data-scene="live" while
@@ -59,9 +64,8 @@ export function mountHeroScene(hero: HTMLElement, canvas: HTMLCanvasElement): ()
 
   let frame: number | null = null;
   let elapsed = 0;
-  let lastRender: number | null = null;
-  let nextDue = 0;
-  let frameRate = ACTIVE_FPS;
+  let clock: FrameClock = { rate: FRAME_RATE.active, lastRender: null, nextDue: 0 };
+  let freeBufferTimer: ReturnType<typeof setTimeout> | undefined;
 
   // Latest pointer position in client pixels, and the last pushed one in canvas fractions.
   let pointer = { x: 0, y: 0 };
@@ -81,7 +85,7 @@ export function mountHeroScene(hero: HTMLElement, canvas: HTMLCanvasElement): ()
   const stopFrames = () => {
     if (frame !== null) cancelAnimationFrame(frame);
     frame = null;
-    lastRender = null;
+    clock = { ...clock, lastRender: null };
   };
 
   const release = () => {
@@ -92,12 +96,36 @@ export function mountHeroScene(hero: HTMLElement, canvas: HTMLCanvasElement): ()
     grid = null;
   };
 
+  /** The faded canvas keeps its last image, and with it several megabytes of GPU memory. */
+  const freeBufferAfterFade = () => {
+    freeBufferTimer ??= setTimeout(() => {
+      freeBufferTimer = undefined;
+      canvas.width = canvas.height = 1;
+    }, FREE_BUFFER_MS);
+  };
+
+  const keepBuffer = () => {
+    clearTimeout(freeBufferTimer);
+    freeBufferTimer = undefined;
+  };
+
   const stop = () => {
     release();
     delete hero.dataset.scene;
+    freeBufferAfterFade();
   };
 
+  /** The loss event arrives in a later task, so the renderer can fail before it. */
+  const contextIsLost = () =>
+    createRenderer !== null && canvas.getContext('webgl2')?.isContextLost() === true;
+
   const fail = (error: unknown) => {
+    if (contextIsLost()) {
+      // Not a defect of the scene: webglcontextrestored starts it again.
+      contextLost = true;
+      stop();
+      return;
+    }
     console.warn('Hero scene stopped:', error);
     failed = true;
     stop();
@@ -120,7 +148,7 @@ export function mountHeroScene(hero: HTMLElement, canvas: HTMLCanvasElement): ()
         x: (pointer.x - rect.left) / rect.width,
         y: (pointer.y - rect.top) / rect.height,
       };
-      const seconds = previous ? (now - pushedAt) / 1000 : 1 / ACTIVE_FPS;
+      const seconds = previous ? (now - pushedAt) / 1000 : 1 / FRAME_RATE.active;
       activeGrid.push(previous ?? point, point, rect.width / rect.height, seconds);
       previous = point;
       pushedAt = now;
@@ -134,21 +162,11 @@ export function mountHeroScene(hero: HTMLElement, canvas: HTMLCanvasElement): ()
     if (!renderer || !grid) return;
 
     const active = moved || !grid.isResting() || now - movedAt < POINTER_ACTIVE_MS;
-    const target = active ? ACTIVE_FPS : IDLE_FPS;
-    const rateChanged = target !== frameRate;
-    if (rateChanged) {
-      frameRate = target;
-      governor.reset();
-      // Leaving idle must not wait for the slower schedule.
-      if (active) nextDue = now;
-    }
-    if (lastRender !== null && now < nextDue - FRAME_TOLERANCE_MS) return;
-
-    const interval = lastRender === null ? 0 : now - lastRender;
-    const seconds = Math.min(interval / 1000, MAX_FRAME_SECONDS);
-    lastRender = now;
-    nextDue += 1000 / target;
-    if (nextDue <= now) nextDue = now + 1000 / target;
+    const plan = planFrame(clock, now, active);
+    clock = plan.clock;
+    if (plan.rateChanged) governor.reset();
+    if (!plan.render) return;
+    const seconds = Math.min(plan.intervalMs / 1000, MAX_FRAME_SECONDS);
 
     try {
       pushPointer(grid, now);
@@ -156,8 +174,8 @@ export function mountHeroScene(hero: HTMLElement, canvas: HTMLCanvasElement): ()
       elapsed += seconds;
       renderer.render(elapsed);
 
-      if (target !== ACTIVE_FPS || rateChanged || interval === 0) return;
-      const level = governor.sample(interval);
+      if (!plan.sampled) return;
+      const level = governor.sample(plan.intervalMs, clock.rate);
       if (level === quality) return;
       quality = level;
       if (level === QUALITY.still) {
@@ -181,7 +199,8 @@ export function mountHeroScene(hero: HTMLElement, canvas: HTMLCanvasElement): ()
   const build = (create: typeof createSceneRenderer) => {
     // A renderer built on a canvas without size would draw distorted.
     if (!(canvas.clientWidth > 0 && canvas.clientHeight > 0)) return;
-    const name = mobile.matches ? 'mobile' : 'desktop';
+    keepBuffer();
+    const name: FramingName = mobile.matches ? 'mobile' : 'desktop';
     try {
       grid = new ScatterGrid(GRID[name].cols, GRID[name].rows);
       renderer = create(canvas, FRAMINGS[name], grid);

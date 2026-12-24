@@ -1,6 +1,6 @@
 import { Geometry, Mesh, Program, Renderer, Texture } from 'ogl';
 
-import { createParticles, KIND, ridgeY, type Framing, type ParticleSet } from './layout.ts';
+import { createParticles, type Framing } from './layout.ts';
 import { cappedPixelRatio, evenFirstOrder, QUALITY, type QualityLevel } from './quality.ts';
 import type { ScatterGrid } from './scatter-grid.ts';
 import { fragment, vertex } from './shaders.ts';
@@ -97,7 +97,7 @@ export function createSceneRenderer(
     position: attribute(3, particles.position),
     seed: attribute(4, particles.seed),
     kind: attribute(1, particles.kind),
-    crest: attribute(1, crestDistances(framing, particles)),
+    crest: attribute(1, particles.crest),
   });
 
   // Positions are not in world space, so bounds-based culling would be meaningless.
@@ -175,25 +175,4 @@ function reorder(data: Float32Array, size: number, order: Uint32Array): Float32A
   const sorted = new Float32Array(data.length);
   order.forEach((from, to) => sorted.set(data.subarray(from * size, (from + 1) * size), to * size));
   return sorted;
-}
-
-/** How far each dune particle sits below its ridge; zero for every other kind. */
-function crestDistances(framing: Framing, particles: ParticleSet): Float32Array {
-  const { count, position, kind } = particles;
-  const distances = new Float32Array(count);
-  // Dunes are generated ridge by ridge, so each new depth value is the next ridge.
-  const ridgeByDepth = new Map<number, number>();
-
-  for (let i = 0; i < count; i++) {
-    if (kind[i] !== KIND.dune) continue;
-    const [x, y, depth] = position.subarray(i * 3, i * 3 + 3);
-    let ridge = ridgeByDepth.get(depth);
-    if (ridge === undefined) {
-      ridge = ridgeByDepth.size;
-      ridgeByDepth.set(depth, ridge);
-    }
-    distances[i] = y - ridgeY(framing.ridges[ridge], x);
-  }
-
-  return distances;
 }

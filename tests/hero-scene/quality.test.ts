@@ -1,15 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  FRAME_RATE,
   MAX_DRAWING_PIXELS,
   QualityGovernor,
   cappedPixelRatio,
   evenFirstOrder,
+  planFrame,
+  type FrameClock,
+  type FrameRate,
 } from '../../src/scripts/hero-scene/quality.ts';
 
-const feed = (governor: QualityGovernor, intervalMs: number, frames: number) => {
-  let level = governor.sample(intervalMs);
-  for (let i = 1; i < frames; i++) level = governor.sample(intervalMs);
+const feed = (governor: QualityGovernor, intervalMs: number, frames: number, rate?: FrameRate) => {
+  let level = governor.sample(intervalMs, rate);
+  for (let i = 1; i < frames; i++) level = governor.sample(intervalMs, rate);
   return level;
 };
 
@@ -76,4 +80,87 @@ test('governor reset clears samples and keeps the level', () => {
 test('even-first order is a permutation whose first half samples every other item', () => {
   assert.deepEqual([...evenFirstOrder(7)], [0, 2, 4, 6, 1, 3, 5]);
   assert.deepEqual([...evenFirstOrder(4)], [0, 2, 1, 3]);
+});
+
+test('governor accepts ordinary idle frames', () => {
+  assert.equal(feed(new QualityGovernor(), 33.4, 600, FRAME_RATE.idle), 0);
+  assert.equal(feed(new QualityGovernor(), 50, 600, FRAME_RATE.idle), 0);
+});
+
+test('governor steps down once when 60 idle frames have a median above 50 ms', () => {
+  const governor = new QualityGovernor();
+  assert.equal(feed(governor, 51, 59, FRAME_RATE.idle), 0);
+  assert.equal(governor.sample(51, FRAME_RATE.idle), 1);
+  assert.equal(feed(governor, 33, 60, FRAME_RATE.idle), 1);
+});
+
+test('governor never judges active and idle frames in one window', () => {
+  const governor = new QualityGovernor();
+  feed(governor, 33, 59, FRAME_RATE.idle);
+  assert.equal(governor.sample(33, FRAME_RATE.active), 0);
+  assert.equal(feed(governor, 33, 58, FRAME_RATE.active), 0);
+  assert.equal(governor.sample(33, FRAME_RATE.active), 1);
+});
+
+const clockAt = (rate: FrameRate, lastRender: number | null, nextDue: number): FrameClock => ({
+  rate,
+  lastRender,
+  nextDue,
+});
+
+// Runs a display at the given refresh interval and returns every rendered frame.
+const runDisplay = (refreshMs: number, seconds: number, active: boolean) => {
+  let clock = clockAt(active ? FRAME_RATE.active : FRAME_RATE.idle, null, 0);
+  const plans = [];
+  for (let now = 1000; now < 1000 + seconds * 1000; now += refreshMs) {
+    const plan = planFrame(clock, now, active);
+    clock = plan.clock;
+    if (plan.render) plans.push(plan);
+  }
+  return plans;
+};
+
+test('the first frame renders at once and is not sampled', () => {
+  const plan = planFrame(clockAt(FRAME_RATE.active, null, 0), 5000, true);
+  assert.equal(plan.render, true);
+  assert.equal(plan.intervalMs, 0);
+  assert.equal(plan.sampled, false);
+});
+
+test('frames are capped at 60 fps active and 30 fps idle on any display', () => {
+  for (const hz of [60, 120, 144]) {
+    const active = runDisplay(1000 / hz, 2, true).length;
+    const idle = runDisplay(1000 / hz, 2, false).length;
+    assert.ok(Math.abs(active - 120) <= 2, `${active} active frames at ${hz} Hz`);
+    assert.ok(Math.abs(idle - 60) <= 2, `${idle} idle frames at ${hz} Hz`);
+  }
+});
+
+test('steady frames are sampled at both rates', () => {
+  for (const active of [true, false]) {
+    const [, ...rest] = runDisplay(1000 / 60, 1, active);
+    assert.ok(rest.every((plan) => plan.sampled));
+  }
+});
+
+test('leaving idle renders at once and does not sample the long interval', () => {
+  const plan = planFrame(clockAt(FRAME_RATE.idle, 1000, 1033), 1016, true);
+  assert.equal(plan.render, true);
+  assert.equal(plan.rateChanged, true);
+  assert.equal(plan.sampled, false);
+  assert.equal(plan.clock.rate, FRAME_RATE.active);
+});
+
+test('a frame that is not due keeps the schedule', () => {
+  const clock = clockAt(FRAME_RATE.idle, 1000, 1033);
+  const plan = planFrame(clock, 1016, false);
+  assert.equal(plan.render, false);
+  assert.deepEqual(plan.clock, clock);
+});
+
+test('the schedule does not try to catch up after a stall', () => {
+  const plan = planFrame(clockAt(FRAME_RATE.active, 1000, 1016), 3000, true);
+  assert.equal(plan.render, true);
+  assert.equal(plan.intervalMs, 2000);
+  assert.ok(plan.clock.nextDue > 3000);
 });

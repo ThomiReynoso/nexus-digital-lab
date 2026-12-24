@@ -6,8 +6,61 @@ export const QUALITY = { full: 0, onePixelRatio: 1, halfParticles: 2, still: 3 }
 
 export type QualityLevel = (typeof QUALITY)[keyof typeof QUALITY];
 
+/** Frames per second while the pointer plays with the scene, and the rest of the time. */
+export const FRAME_RATE = { active: 60, idle: 30 } as const;
+
+export type FrameRate = (typeof FRAME_RATE)[keyof typeof FRAME_RATE];
+
 const SAMPLE_FRAMES = 60;
-const SLOW_FRAME_MS = 24;
+// An idle frame normally takes 33 ms, so it needs its own limit.
+const SLOW_FRAME_MS: Record<FrameRate, number> = {
+  [FRAME_RATE.active]: 24,
+  [FRAME_RATE.idle]: 50,
+};
+// Lets a frame through when the display refreshes slightly before it is due.
+const FRAME_TOLERANCE_MS = 2;
+
+export interface FrameClock {
+  rate: FrameRate;
+  /** Time of the last rendered frame, or null before the first one. */
+  lastRender: number | null;
+  nextDue: number;
+}
+
+export interface FramePlan {
+  clock: FrameClock;
+  render: boolean;
+  rateChanged: boolean;
+  /** Time since the last rendered frame; zero when there is none. */
+  intervalMs: number;
+  /** Whether the interval says something about how fast this device renders. */
+  sampled: boolean;
+}
+
+/** Decides whether an animation frame renders and whether its interval is measured. */
+export function planFrame(clock: FrameClock, now: number, active: boolean): FramePlan {
+  const { lastRender } = clock;
+  const rate = active ? FRAME_RATE.active : FRAME_RATE.idle;
+  const rateChanged = rate !== clock.rate;
+  // Leaving idle must not wait for the slower schedule.
+  const due = rateChanged && active ? now : clock.nextDue;
+  const intervalMs = lastRender === null ? 0 : now - lastRender;
+
+  if (lastRender !== null && now < due - FRAME_TOLERANCE_MS) {
+    const waiting = { rate, lastRender, nextDue: due };
+    return { clock: waiting, render: false, rateChanged, intervalMs, sampled: false };
+  }
+
+  const frameMs = 1000 / rate;
+  const nextDue = due + frameMs > now ? due + frameMs : now + frameMs;
+  return {
+    clock: { rate, lastRender: now, nextDue },
+    render: true,
+    rateChanged,
+    intervalMs,
+    sampled: !rateChanged && intervalMs > 0,
+  };
+}
 
 export function cappedPixelRatio(
   width: number,
@@ -24,14 +77,18 @@ export function cappedPixelRatio(
 export class QualityGovernor {
   private level: QualityLevel = QUALITY.full;
   private samples: number[] = [];
+  private rate: FrameRate = FRAME_RATE.active;
 
-  sample(intervalMs: number): QualityLevel {
+  sample(intervalMs: number, rate: FrameRate = FRAME_RATE.active): QualityLevel {
+    // The two rates have different limits, so one window never mixes them.
+    if (rate !== this.rate) this.reset();
+    this.rate = rate;
     this.samples.push(intervalMs);
     if (this.samples.length < SAMPLE_FRAMES) return this.level;
 
     const sorted = this.samples.sort((a, b) => a - b);
     const median = (sorted[SAMPLE_FRAMES / 2 - 1] + sorted[SAMPLE_FRAMES / 2]) / 2;
-    if (median > SLOW_FRAME_MS && this.level < QUALITY.still) {
+    if (median > SLOW_FRAME_MS[rate] && this.level < QUALITY.still) {
       this.level = (this.level + 1) as QualityLevel;
     }
     this.reset();
