@@ -12,9 +12,23 @@ import {
   type FrameRate,
 } from '../../src/scripts/hero-scene/quality.ts';
 
-const feed = (governor: QualityGovernor, intervalMs: number, frames: number, rate?: FrameRate) => {
-  let level = governor.sample(intervalMs, rate);
-  for (let i = 1; i < frames; i++) level = governor.sample(intervalMs, rate);
+// A sharp screen by default, so every step down is available.
+const sample = (
+  governor: QualityGovernor,
+  intervalMs: number,
+  rate: FrameRate = FRAME_RATE.active,
+  pixelRatio = 2,
+) => governor.sample(intervalMs, rate, pixelRatio);
+
+const feed = (
+  governor: QualityGovernor,
+  intervalMs: number,
+  frames: number,
+  rate?: FrameRate,
+  pixelRatio?: number,
+) => {
+  let level = sample(governor, intervalMs, rate, pixelRatio);
+  for (let i = 1; i < frames; i++) level = sample(governor, intervalMs, rate, pixelRatio);
   return level;
 };
 
@@ -45,7 +59,7 @@ test('governor keeps full quality while frames are fast', () => {
 test('governor decides only after 60 frames', () => {
   const governor = new QualityGovernor();
   assert.equal(feed(governor, 40, 59), 0);
-  assert.equal(governor.sample(40), 1);
+  assert.equal(sample(governor, 40), 1);
 });
 
 test('governor needs a median above 24 ms, so spikes do not count', () => {
@@ -57,10 +71,10 @@ test('governor needs a median above 24 ms, so spikes do not count', () => {
 
 test('governor steps down once per window and stops at the still image', () => {
   const governor = new QualityGovernor();
-  assert.equal(feed(governor, 40, 60), 1);
-  assert.equal(feed(governor, 40, 60), 2);
-  assert.equal(feed(governor, 40, 60), 3);
-  assert.equal(feed(governor, 40, 600), 3);
+  assert.equal(feed(governor, 50, 60), 1);
+  assert.equal(feed(governor, 50, 60), 2);
+  assert.equal(feed(governor, 50, 60), 3);
+  assert.equal(feed(governor, 50, 600), 3);
 });
 
 test('governor never steps back up', () => {
@@ -74,7 +88,7 @@ test('governor reset clears samples and keeps the level', () => {
   feed(governor, 40, 60);
   feed(governor, 40, 59);
   governor.reset();
-  assert.equal(governor.sample(40), 1);
+  assert.equal(sample(governor, 40), 1);
   assert.equal(feed(governor, 40, 59), 2);
 });
 
@@ -85,22 +99,41 @@ test('even-first order is a permutation whose first half samples every other ite
 
 test('governor accepts ordinary idle frames', () => {
   assert.equal(feed(new QualityGovernor(), 33.4, 600, FRAME_RATE.idle), 0);
-  assert.equal(feed(new QualityGovernor(), 50, 600, FRAME_RATE.idle), 0);
+  assert.equal(feed(new QualityGovernor(), 42, 600, FRAME_RATE.idle), 0);
 });
 
-test('governor steps down once when 60 idle frames have a median above 50 ms', () => {
+test('governor steps down once when 60 idle frames have a median above 42 ms', () => {
   const governor = new QualityGovernor();
-  assert.equal(feed(governor, 51, 59, FRAME_RATE.idle), 0);
-  assert.equal(governor.sample(51, FRAME_RATE.idle), 1);
+  assert.equal(feed(governor, 43, 59, FRAME_RATE.idle), 0);
+  assert.equal(sample(governor, 43, FRAME_RATE.idle), 1);
   assert.equal(feed(governor, 33, 60, FRAME_RATE.idle), 1);
+});
+
+test('governor skips the pixel ratio step on a screen where it changes nothing', () => {
+  for (const pixelRatio of [1, 0.7]) {
+    const governor = new QualityGovernor();
+    assert.equal(feed(governor, 50, 60, FRAME_RATE.active, pixelRatio), 2);
+    assert.equal(feed(governor, 50, 60, FRAME_RATE.active, pixelRatio), 3);
+  }
+  assert.equal(feed(new QualityGovernor(), 50, 60, FRAME_RATE.active, 1.2), 1);
+});
+
+test('a display capped at 30 fps keeps half the particles and never reaches the still', () => {
+  const governor = new QualityGovernor();
+  assert.equal(feed(governor, 33.4, 6000), 2);
+  assert.equal(feed(governor, 33.4, 6000, FRAME_RATE.idle), 2);
+});
+
+test('a steady 20 fps while active reaches the still', () => {
+  assert.equal(feed(new QualityGovernor(), 50, 180), 3);
 });
 
 test('governor never judges active and idle frames in one window', () => {
   const governor = new QualityGovernor();
   feed(governor, 33, 59, FRAME_RATE.idle);
-  assert.equal(governor.sample(33, FRAME_RATE.active), 0);
+  assert.equal(sample(governor, 33, FRAME_RATE.active), 0);
   assert.equal(feed(governor, 33, 58, FRAME_RATE.active), 0);
-  assert.equal(governor.sample(33, FRAME_RATE.active), 1);
+  assert.equal(sample(governor, 33, FRAME_RATE.active), 1);
 });
 
 const clockAt = (rate: FrameRate, lastRender: number | null, nextDue: number): FrameClock => ({
@@ -181,3 +214,13 @@ test('reorder matches a copy item by item for every attribute size', () => {
     assert.deepEqual([...reorder(data, size, order)], expected);
   }
 });
+
+for (const hz of [60, 60.05, 59.94]) {
+  test(`a steady 20 fps while idle steps down on a ${hz} Hz display`, () => {
+    const governor = new QualityGovernor();
+    // The device misses two of every three refreshes.
+    const sampled = runDisplay(3000 / hz, 4, false).filter((plan) => plan.sampled);
+    const levels = sampled.map((plan) => sample(governor, plan.intervalMs, plan.clock.rate));
+    assert.equal(levels[59], 1);
+  });
+}

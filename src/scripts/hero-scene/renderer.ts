@@ -8,6 +8,8 @@ import { fragment, vertex } from './shaders.ts';
 import { runInSlices, wait } from './slices.ts';
 
 export interface SceneRenderer {
+  /** Canvas pixels per CSS pixel, after every limit. */
+  readonly pixelRatio: number;
   /** Size in CSS pixels. The canvas keeps whatever size its CSS gives it. */
   resize(width: number, height: number): void;
   /** Lowers the cost without rebuilding buffers. QUALITY.still is up to the caller. */
@@ -152,12 +154,13 @@ function buildSceneRenderer(
   let disposed = false;
   let quality: QualityLevel = QUALITY.full;
   let size = { width: 0, height: 0 };
+  let pixelRatio = 1;
 
   const resize = (width: number, height: number) => {
     if (disposed || !(width > 0 && height > 0)) return;
     size = { width, height };
     const maxRatio = quality >= QUALITY.onePixelRatio ? 1 : framing.maxPixelRatio;
-    const pixelRatio = cappedPixelRatio(width, height, window.devicePixelRatio, maxRatio);
+    pixelRatio = cappedPixelRatio(width, height, window.devicePixelRatio, maxRatio);
     // Set directly instead of setSize(), which would override the canvas CSS.
     renderer.width = canvas.width = Math.round(width * pixelRatio);
     renderer.height = canvas.height = Math.round(height * pixelRatio);
@@ -171,6 +174,9 @@ function buildSceneRenderer(
   resize(canvas.clientWidth, canvas.clientHeight);
 
   return {
+    get pixelRatio() {
+      return pixelRatio;
+    },
     resize,
     setQuality(level) {
       if (disposed) return;

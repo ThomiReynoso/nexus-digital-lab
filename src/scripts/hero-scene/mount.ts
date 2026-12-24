@@ -178,7 +178,7 @@ export function mountHeroScene(hero: HTMLElement, canvas: HTMLCanvasElement): ()
       renderer.render(elapsed);
 
       if (!plan.sampled) return;
-      const level = governor.sample(plan.intervalMs, clock.rate);
+      const level = governor.sample(plan.intervalMs, clock.rate, renderer.pixelRatio);
       if (level === quality) return;
       quality = level;
       if (level === QUALITY.still) {

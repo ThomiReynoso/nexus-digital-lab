@@ -12,10 +12,12 @@ export const FRAME_RATE = { active: 60, idle: 30 } as const;
 export type FrameRate = (typeof FRAME_RATE)[keyof typeof FRAME_RATE];
 
 const SAMPLE_FRAMES = 60;
+// Between the two and three refreshes that a frame takes at 30 and 20 fps on a 60 Hz display.
+const BELOW_30_FPS_MS = 42;
 // An idle frame normally takes 33 ms, so it needs its own limit.
 const SLOW_FRAME_MS: Record<FrameRate, number> = {
   [FRAME_RATE.active]: 24,
-  [FRAME_RATE.idle]: 50,
+  [FRAME_RATE.idle]: BELOW_30_FPS_MS,
 };
 // Lets a frame through when the display refreshes slightly before it is due.
 const FRAME_TOLERANCE_MS = 2;
@@ -79,7 +81,8 @@ export class QualityGovernor {
   private samples: number[] = [];
   private rate: FrameRate = FRAME_RATE.active;
 
-  sample(intervalMs: number, rate: FrameRate = FRAME_RATE.active): QualityLevel {
+  /** Takes one frame interval, and the pixel ratio the scene is drawn at. */
+  sample(intervalMs: number, rate: FrameRate, pixelRatio: number): QualityLevel {
     // The two rates have different limits, so one window never mixes them.
     if (rate !== this.rate) this.reset();
     this.rate = rate;
@@ -88,9 +91,10 @@ export class QualityGovernor {
 
     const sorted = this.samples.sort((a, b) => a - b);
     const median = (sorted[SAMPLE_FRAMES / 2 - 1] + sorted[SAMPLE_FRAMES / 2]) / 2;
-    if (median > SLOW_FRAME_MS[rate] && this.level < QUALITY.still) {
-      this.level = (this.level + 1) as QualityLevel;
-    }
+    const next = stepDown(this.level, pixelRatio);
+    // Battery savers cap displays at 30 fps, which is no reason to give up the scene.
+    const limit = next === QUALITY.still ? BELOW_30_FPS_MS : SLOW_FRAME_MS[rate];
+    if (median > limit) this.level = next;
     this.reset();
     return this.level;
   }
@@ -98,6 +102,18 @@ export class QualityGovernor {
   /** Drops the collected frames and keeps the level. */
   reset(): void {
     this.samples = [];
+  }
+}
+
+/** The next level that makes a difference at the given pixel ratio. */
+function stepDown(level: QualityLevel, pixelRatio: number): QualityLevel {
+  switch (level) {
+    case QUALITY.full:
+      return pixelRatio > 1 ? QUALITY.onePixelRatio : QUALITY.halfParticles;
+    case QUALITY.onePixelRatio:
+      return QUALITY.halfParticles;
+    default:
+      return QUALITY.still;
   }
 }
 
