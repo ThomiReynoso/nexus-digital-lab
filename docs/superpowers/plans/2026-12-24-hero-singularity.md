@@ -140,7 +140,7 @@ test('stays bounded under constant input and after a long pause', () => {
 
 - [ ] **Step 4: Implement `ScatterGrid`**
 
-`push` adds velocity to cells within 0.16 height units of the `from`-`to` segment, using a smooth falloff. Direction is radial from the nearest segment point plus a share of the movement direction. Strength grows with segment length above a fixed minimum. `step` clamps `dtSeconds` to 0.05, integrates in substeps of at most 1/120 s with stiffness 28 and damping 7, limits each offset vector to 0.35, and snaps cells below 0.0001 in offset and velocity to zero.
+`push` adds velocity to cells within 0.16 height units of the `from`-`to` segment, using a smooth falloff. Direction is radial from the nearest segment point plus a share of the movement direction. Speed is segment length over `dtSeconds`. Each cell velocity along its push direction is raised to a speed-based target with a floor, never accumulated per call. (The tests above predate `dtSeconds`; the committed test file is authoritative.) `step` clamps `dtSeconds` to 0.05, integrates in substeps of at most 1/120 s with stiffness 28 and damping 7, limits each offset vector to 0.35, and snaps cells below 0.0001 in offset and velocity to zero.
 
 - [ ] **Step 5: Run `pnpm test`.** Expected: 6 passing.
 
@@ -232,7 +232,7 @@ Use a seeded generator (mulberry32) and monotone cubic interpolation for `ridgeY
   - Stream and glow: store the framing's `focus` as position. The shader places them from `seed`.
   - Stars: uniform over the upper 85% of the hero, depth 0.
 
-- [ ] **Step 4: Run `pnpm test`.** Expected: 15 passing.
+- [ ] **Step 4: Run `pnpm test`.** Expected: all passing.
 
 - [ ] **Step 5: Commit** `feat: add hero particle layout`
 
@@ -303,7 +303,7 @@ Remove blob CSS, the blob entrance tween and the blob mouse handler from `Hero.a
 - [ ] **Step 3: Implement `mountHeroScene`**
 
   - Load `renderer.ts` by dynamic import, once the browser is idle.
-  - Listen for `pointermove` and `pointerdown` on `hero` with passive listeners. Once per animation frame, push from the last pushed point to the latest one with the elapsed time, and reset the previous point on `pointerleave`, `pointerup` for touch, and `pointercancel`.
+  - Listen for `pointermove` and `pointerdown` on `hero` with passive listeners. Once per animation frame, push from the last pushed point to the latest one with the elapsed time, skip the push when the pointer has not moved, and reset the previous point on `pointerleave`, `pointerup` for touch, and `pointercancel`.
   - Use a 64x36 grid on desktop and 36x64 on mobile.
   - Run frames only while the hero intersects the viewport and the document is visible.
   - Resize with `ResizeObserver`. Rebuild the renderer when the 768px media query changes.
