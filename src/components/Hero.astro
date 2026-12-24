@@ -3,13 +3,16 @@ import { FRAMINGS } from '../scripts/hero-scene/layout.ts';
 
 const percent = (fraction: number) => `${fraction * 100}%`;
 const { desktop, mobile } = FRAMINGS;
-const focusX = percent(desktop.focus.x);
-const focusY = percent(desktop.focus.y);
-const mobileFocusX = percent(mobile.focus.x);
-const mobileFocusY = percent(mobile.focus.y);
+// On the section only: define:vars would repeat them on every element of the component.
+const focusVars = {
+  '--focus-x': percent(desktop.focus.x),
+  '--focus-y': percent(desktop.focus.y),
+  '--mobile-focus-x': percent(mobile.focus.x),
+  '--mobile-focus-y': percent(mobile.focus.y),
+};
 ---
 
-<section class="hero" id="hero">
+<section class="hero" id="hero" style={focusVars}>
   <!-- Decorative scene, bottom to top: still image, core light, particles, figures, shade -->
   <picture class="hero-still" aria-hidden="true">
     <source media="(max-width: 768px)" srcset="/hero-singularity-mobile.webp" width="780" height="1688" />
@@ -50,7 +53,7 @@ const mobileFocusY = percent(mobile.focus.y);
   </div>
 </section>
 
-<style define:vars={{ focusX, focusY, mobileFocusX, mobileFocusY }}>
+<style>
   .hero {
     min-height: 100vh;
     display: flex;
@@ -59,8 +62,8 @@ const mobileFocusY = percent(mobile.focus.y);
     position: relative;
     overflow: clip; /* clip the scene without clipping text in child stacking contexts */
     background: #0A0A0A;
-    --scene-x: var(--focusX);
-    --scene-y: var(--focusY);
+    --scene-x: var(--focus-x);
+    --scene-y: var(--focus-y);
     --core-size: 44vmin;
   }
 
@@ -265,11 +268,13 @@ const mobileFocusY = percent(mobile.focus.y);
   /* Responsive */
   @media (max-width: 768px) {
     .hero {
+      min-height: 100vh; /* for browsers without svh */
       min-height: 100svh;
       padding-top: 80px;
+      padding-bottom: 34vh;
       padding-bottom: 34svh;
-      --scene-x: var(--mobileFocusX);
-      --scene-y: var(--mobileFocusY);
+      --scene-x: var(--mobile-focus-x);
+      --scene-y: var(--mobile-focus-y);
       --core-size: 72vmin;
     }
 
@@ -322,10 +327,6 @@ const mobileFocusY = percent(mobile.focus.y);
   import gsap from 'gsap';
   import SplitType from 'split-type';
   import { mountHeroScene } from '../scripts/hero-scene/mount.ts';
-
-  const hero = document.getElementById('hero');
-  const canvas = hero?.querySelector<HTMLCanvasElement>('.hero-canvas');
-  if (hero && canvas) mountHeroScene(hero, canvas);
 
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -486,5 +487,10 @@ const mobileFocusY = percent(mobile.focus.y);
   } else {
     initHeroAnimations();
   }
+
+  // Last, so that an error in the scene can never leave the text above hidden.
+  const hero = document.getElementById('hero');
+  const canvas = hero?.querySelector<HTMLCanvasElement>('.hero-canvas');
+  if (hero && canvas) mountHeroScene(hero, canvas);
 </script>
 
