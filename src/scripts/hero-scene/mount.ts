@@ -235,6 +235,8 @@ export function mountHeroScene(hero: HTMLElement, canvas: HTMLCanvasElement): ()
       built.setQuality(quality);
       built.resize(canvas.clientWidth, canvas.clientHeight);
       built.render(elapsed);
+      // Drawing on a lost context fails silently, and the loss event may still be on its way.
+      if (contextIsLost()) throw new Error('The WebGL context was lost before the first frame');
       hero.dataset.scene = 'live';
       sync();
     } catch (error) {

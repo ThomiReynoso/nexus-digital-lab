@@ -6,6 +6,20 @@ export function wait(milliseconds: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
+/**
+ * Gives way to other tasks in the middle of a build. Rejects when the build must not go on,
+ * because the signal aborted or the context was lost in the meantime.
+ */
+export async function yieldBuild(
+  gl: WebGL2RenderingContext,
+  signal: AbortSignal,
+  milliseconds = 0,
+): Promise<void> {
+  await wait(milliseconds);
+  signal.throwIfAborted();
+  if (gl.isContextLost()) throw new Error('The WebGL context was lost during the build');
+}
+
 /** Runs the steps of a generator, and gives way to other tasks whenever a slice is used up. */
 export async function runInSlices<T>(work: Generator<void, T>, signal: AbortSignal): Promise<T> {
   signal.throwIfAborted();

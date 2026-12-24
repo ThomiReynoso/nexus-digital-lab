@@ -1,11 +1,11 @@
-import { Geometry, Mesh, Program, Renderer, Texture } from 'ogl';
+import { Geometry, Mesh, Program, Renderer, Texture, type OGLRenderingContext } from 'ogl';
 
 import { compileAhead } from './compile-ahead.ts';
 import { particleSteps, type Framing, type ParticleSet } from './layout.ts';
 import { cappedPixelRatio, evenFirstOrder, QUALITY, reorder, type QualityLevel } from './quality.ts';
 import type { ScatterGrid } from './scatter-grid.ts';
 import { fragment, vertex } from './shaders.ts';
-import { runInSlices, wait } from './slices.ts';
+import { runInSlices, yieldBuild } from './slices.ts';
 
 export interface SceneRenderer {
   /** Canvas pixels per CSS pixel, after every limit. */
@@ -43,10 +43,23 @@ const CONTEXT_ATTRIBUTES: WebGLContextAttributes = {
   antialias: false,
 };
 
+/** Deletes what the build has created so far. The newest entry runs first. */
+type Cleanup = (() => void)[];
+
+function runCleanup(cleanup: Cleanup): void {
+  while (cleanup.length > 0) cleanup.pop()?.();
+}
+
+/** OGL resizes the canvas when it starts, which would clear the scene that is still on it. */
+class CanvasRenderer extends Renderer {
+  override setSize(): void {}
+}
+
 /**
- * Resolves to null when WebGL2 is unavailable. Rejects when the shaders do not build or the
- * signal aborts. The slow parts run in the background or in short slices, and until they are
- * done the canvas is left as it is.
+ * Resolves to null when WebGL2 is unavailable. Rejects when the shaders do not build, the
+ * context is lost or the signal aborts, and then leaves no GL objects behind. The slow parts
+ * run in the background or in tasks of their own, and none of them touches the canvas: the
+ * first resize() and render() are up to the caller.
  */
 export async function createSceneRenderer(
   canvas: HTMLCanvasElement,
@@ -58,30 +71,70 @@ export async function createSceneRenderer(
   const gl: WebGL2RenderingContext | null = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
   if (!gl) return null;
 
+  const cleanup: Cleanup = [];
   const releaseCompiled = await compileAhead(gl, vertex, fragment, signal);
   try {
     const attributes = await runInSlices(setupSteps(gl, framing), signal);
-    // The build below is the longest single step, so it gets a task of its own.
-    await wait(0);
-    signal.throwIfAborted();
-    return buildSceneRenderer(canvas, gl, framing, grid, attributes);
+    await yieldBuild(gl, signal);
+    const program = buildProgram(gl, framing, cleanup);
+    await yieldBuild(gl, signal);
+    const scene = buildScene(canvas, gl, framing, grid, program, attributes, cleanup);
+    // The caller draws the first frame, which is the next long step.
+    await yieldBuild(gl, signal);
+    return scene;
+  } catch (error) {
+    runCleanup(cleanup);
+    throw error;
   } finally {
     releaseCompiled();
   }
 }
 
-/** Synchronous, so nothing can change the canvas or the page halfway through. */
-function buildSceneRenderer(
+/** Needs no OGL renderer, so the canvas is still free for the next step to take over. */
+function buildProgram(gl: WebGL2RenderingContext, framing: Framing, cleanup: Cleanup): Program {
+  const program = new Program(gl as OGLRenderingContext, {
+    vertex,
+    fragment,
+    uniforms: {
+      uTime: { value: 0 },
+      uAspect: { value: 1 },
+      uPointScale: { value: 1 },
+      uFocus: { value: [framing.focus.x, framing.focus.y] },
+      uStream: { value: framing.stream.map(({ x, y }) => [x, y]) },
+    },
+    cullFace: false,
+    depthTest: false,
+    depthWrite: false,
+  });
+  cleanup.push(() => {
+    gl.deleteShader(program.vertexShader);
+    gl.deleteShader(program.fragmentShader);
+    program.remove();
+  });
+
+  const failure = buildFailure(gl, program);
+  if (failure !== null) throw new Error(`Hero scene shaders failed to build: ${failure}`);
+
+  // Points cover each other instead of adding up, so dense areas keep their color and grain.
+  // The colors are already premultiplied by the fragment shader. This also turns blending on.
+  program.setBlendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  return program;
+}
+
+function buildScene(
   canvas: HTMLCanvasElement,
   gl: WebGL2RenderingContext,
   framing: Framing,
   grid: ScatterGrid,
+  program: Program,
   attributes: ParticleSet,
+  cleanup: Cleanup,
 ): SceneRenderer {
-  // OGL writes a fixed pixel size into the canvas style; layout belongs to the page.
-  const { cssText } = canvas.style;
-  const renderer = new Renderer({ canvas, ...CONTEXT_ATTRIBUTES });
-  canvas.style.cssText = cssText;
+  const renderer = new CanvasRenderer({ canvas, ...CONTEXT_ATTRIBUTES });
+  // Unbinds only if a newer renderer has not taken over this context.
+  const unbind = () => {
+    if (renderer.gl.renderer === renderer) gl.useProgram(null);
+  };
 
   const texture = new Texture(renderer.gl, {
     image: grid.offsets,
@@ -98,42 +151,10 @@ function buildSceneRenderer(
     // Row 0 of the grid is the top, and the shader samples with y down.
     flipY: false,
   });
+  cleanup.push(() => gl.deleteTexture(texture.texture));
 
-  const uniforms = {
-    uTime: { value: 0 },
-    uAspect: { value: 1 },
-    uPointScale: { value: 1 },
-    uFocus: { value: [framing.focus.x, framing.focus.y] },
-    uStream: { value: framing.stream.map(({ x, y }) => [x, y]) },
-    uGrid: { value: texture },
-  };
-
-  const program = new Program(renderer.gl, {
-    vertex,
-    fragment,
-    uniforms,
-    transparent: true,
-    cullFace: false,
-    depthTest: false,
-    depthWrite: false,
-  });
-
-  const releaseProgram = () => {
-    gl.deleteShader(program.vertexShader);
-    gl.deleteShader(program.fragmentShader);
-    program.remove();
-    gl.deleteTexture(texture.texture);
-  };
-
-  const failure = buildFailure(gl, program);
-  if (failure !== null) {
-    releaseProgram();
-    throw new Error(`Hero scene shaders failed to build: ${failure}`);
-  }
-
-  // Points cover each other instead of adding up, so dense areas keep their color and grain.
-  // The colors are already premultiplied by the fragment shader.
-  program.setBlendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  const { uniforms } = program;
+  uniforms.uGrid = { value: texture };
 
   const geometry = new Geometry(renderer.gl, {
     position: { size: 3, data: attributes.position },
@@ -141,6 +162,7 @@ function buildSceneRenderer(
     kind: { size: 1, data: attributes.kind },
     crest: { size: 1, data: attributes.crest },
   });
+  cleanup.push(() => geometry.remove(), unbind);
 
   // Positions are not in world space, so bounds-based culling would be meaningless.
   const mesh = new Mesh(renderer.gl, {
@@ -161,7 +183,7 @@ function buildSceneRenderer(
     size = { width, height };
     const maxRatio = quality >= QUALITY.onePixelRatio ? 1 : framing.maxPixelRatio;
     pixelRatio = cappedPixelRatio(width, height, window.devicePixelRatio, maxRatio);
-    // Set directly instead of setSize(), which would override the canvas CSS.
+    // OGL would also write a fixed pixel size into the canvas style; layout belongs to the page.
     renderer.width = canvas.width = Math.round(width * pixelRatio);
     renderer.height = canvas.height = Math.round(height * pixelRatio);
     renderer.dpr = 1;
@@ -170,8 +192,6 @@ function buildSceneRenderer(
     const growth = Math.sqrt(Math.sqrt((width * height) / REFERENCE_AREA));
     uniforms.uPointScale.value = pixelRatio * Math.min(Math.max(growth, 1), MAX_POINT_GROWTH);
   };
-
-  resize(canvas.clientWidth, canvas.clientHeight);
 
   return {
     get pixelRatio() {
@@ -199,10 +219,7 @@ function buildSceneRenderer(
     dispose() {
       if (disposed) return;
       disposed = true;
-      // Unbind only if a newer renderer has not taken over this context.
-      if (renderer.gl.renderer === renderer) gl.useProgram(null);
-      geometry.remove();
-      releaseProgram();
+      runCleanup(cleanup);
     },
   };
 }

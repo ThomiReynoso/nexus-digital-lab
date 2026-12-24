@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compileAhead } from '../../src/scripts/hero-scene/compile-ahead.ts';
+import { COMPILE_TIMEOUT_MS, compileAhead } from '../../src/scripts/hero-scene/compile-ahead.ts';
 
 const COMPLETION_STATUS = 0x91b1;
 
@@ -86,4 +86,14 @@ test('a lost context ends the wait', async () => {
   fake.stats.lost = true;
   await assert.rejects(compileAhead(fake.gl, 'v', 'f', new AbortController().signal), /context/);
   assert.equal(fake.alive.size, 0);
+});
+
+test('a driver that never reports back stops the wait but not the build', { timeout: 2000 }, async () => {
+  assert.equal(COMPILE_TIMEOUT_MS, 5000);
+  const { gl, alive, stats } = fakeContext({ readsUntilDone: Infinity });
+  const release = await compileAhead(gl, 'v', 'f', new AbortController().signal, 40);
+  assert.ok(stats.reads >= 1);
+  assert.equal(alive.size, 3);
+  release();
+  assert.equal(alive.size, 0);
 });
