@@ -108,9 +108,10 @@ const ROW_RATIO = 0.5;
 const CREST_TIGHTENING = 1.4;
 // Below 1 the points keep some of the woven look of a regular grid.
 const GRID_JITTER = 0.5;
+const STEP_POINTS = 512;
 
 /** Monotone cubic interpolation: smooth, and never overshoots the ridge points. */
-export function ridgeY(ridge: Point[], x: number): number {
+export function ridgeY(ridge: Point[], x: number, slopes = slopesOf(ridge)): number {
   const last = ridge.length - 1;
   if (x <= ridge[0].x) return ridge[0].y;
   if (x >= ridge[last].x) return ridge[last].y;
@@ -127,13 +128,21 @@ export function ridgeY(ridge: Point[], x: number): number {
 
   return (
     (2 * t3 - 3 * t2 + 1) * from.y +
-    (t3 - 2 * t2 + t) * width * slopeAt(ridge, i) +
+    (t3 - 2 * t2 + t) * width * slopes[i] +
     (-2 * t3 + 3 * t2) * to.y +
-    (t3 - t2) * width * slopeAt(ridge, i + 1)
+    (t3 - t2) * width * slopes[i + 1]
   );
 }
 
 export function createParticles(framing: Framing, randomSeed: number): ParticleSet {
+  const steps = particleSteps(framing, randomSeed);
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  return step.value;
+}
+
+/** The work of createParticles, which can be spread over several tasks. */
+export function* particleSteps(framing: Framing, randomSeed: number): Generator<void, ParticleSet> {
   const random = mulberry32(randomSeed);
   const { count, focus, ridges } = framing;
   const position = new Float32Array(count * 3);
@@ -143,7 +152,10 @@ export function createParticles(framing: Framing, randomSeed: number): ParticleS
   let next = 0;
 
   const add = (particleKind: number, x: number, y: number, depth: number, below = 0) => {
-    position.set([x, y, depth], next * 3);
+    const at = next * 3;
+    position[at] = x;
+    position[at + 1] = y;
+    position[at + 2] = depth;
     for (let i = 0; i < 4; i++) seed[next * 4 + i] = randomFloat32(random);
     kind[next] = particleKind;
     crest[next] = below;
@@ -155,10 +167,11 @@ export function createParticles(framing: Framing, randomSeed: number): ParticleS
   const areas = ridges.map(areaBelow);
   const totalArea = areas.reduce((sum, area) => sum + area, 0);
   let remaining = dunes;
-  ridges.forEach((ridge, index) => {
+  for (const [index, ridge] of ridges.entries()) {
     const isLast = index === ridges.length - 1;
     const points = isLast ? remaining : Math.round((dunes * areas[index]) / totalArea);
     remaining -= points;
+    const slopes = slopesOf(ridge);
     const rows = Math.round(Math.sqrt(points) * ROW_RATIO);
     for (let row = 0; row < rows; row++) {
       const columns = share(points, row, rows);
@@ -166,19 +179,26 @@ export function createParticles(framing: Framing, randomSeed: number): ParticleS
         // Rounded first so y is computed for the x that gets stored.
         const stagger = row % 2 === 0 ? 0 : 0.5;
         const x = Math.fround(((column + stagger + random() * GRID_JITTER) % columns) / columns);
-        const top = ridgeY(ridge, x);
+        const top = ridgeY(ridge, x, slopes);
         const depthDown = ((row + random() * GRID_JITTER) / rows) ** CREST_TIGHTENING;
         const below = (1 - top) * depthDown;
         add(KIND.dune, x, top + below, DUNE_DEPTHS[index], below);
       }
+      yield;
     }
-  });
+  }
 
   const stream = Math.round(count * STREAM_SHARE);
-  for (let i = 0; i < stream; i++) add(KIND.stream, focus.x, focus.y, FALLING_DEPTH);
+  for (let i = 0; i < stream; i++) {
+    add(KIND.stream, focus.x, focus.y, FALLING_DEPTH);
+    if (i % STEP_POINTS === 0) yield;
+  }
 
   const glow = Math.round(count * GLOW_SHARE);
-  for (let i = 0; i < glow; i++) add(KIND.glow, focus.x, focus.y, FALLING_DEPTH);
+  for (let i = 0; i < glow; i++) {
+    add(KIND.glow, focus.x, focus.y, FALLING_DEPTH);
+    if (i % STEP_POINTS === 0) yield;
+  }
 
   while (next < count) add(KIND.star, random(), random() * STAR_HEIGHT, 0);
 
@@ -197,6 +217,10 @@ function areaBelow(ridge: Point[]): number {
 /** Size of one part when total is split into near-equal integer parts. */
 function share(total: number, index: number, parts: number): number {
   return Math.floor((total * (index + 1)) / parts) - Math.floor((total * index) / parts);
+}
+
+function slopesOf(ridge: Point[]): number[] {
+  return ridge.map((_, i) => slopeAt(ridge, i));
 }
 
 /** Zero at turning points, otherwise the harmonic mean of the neighboring secants. */

@@ -7,6 +7,7 @@ import {
   cappedPixelRatio,
   evenFirstOrder,
   planFrame,
+  reorder,
   type FrameClock,
   type FrameRate,
 } from '../../src/scripts/hero-scene/quality.ts';
@@ -163,4 +164,20 @@ test('the schedule does not try to catch up after a stall', () => {
   assert.equal(plan.render, true);
   assert.equal(plan.intervalMs, 2000);
   assert.ok(plan.clock.nextDue > 3000);
+});
+
+test('reorder moves whole items and leaves the source alone', () => {
+  const data = Float32Array.from([0, 1, 10, 11, 20, 21]);
+  assert.deepEqual([...reorder(data, 2, Uint32Array.from([2, 0, 1]))], [20, 21, 0, 1, 10, 11]);
+  assert.deepEqual([...data], [0, 1, 10, 11, 20, 21]);
+});
+
+test('reorder matches a copy item by item for every attribute size', () => {
+  const count = 1001;
+  const order = evenFirstOrder(count);
+  for (const size of [1, 3, 4]) {
+    const data = Float32Array.from({ length: count * size }, (_, i) => Math.sin(i));
+    const expected = Array.from(order).flatMap((from) => [...data.slice(from * size, (from + 1) * size)]);
+    assert.deepEqual([...reorder(data, size, order)], expected);
+  }
 });

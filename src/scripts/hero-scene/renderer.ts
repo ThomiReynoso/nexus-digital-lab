@@ -1,9 +1,11 @@
 import { Geometry, Mesh, Program, Renderer, Texture } from 'ogl';
 
-import { createParticles, type Framing } from './layout.ts';
-import { cappedPixelRatio, evenFirstOrder, QUALITY, type QualityLevel } from './quality.ts';
+import { compileAhead } from './compile-ahead.ts';
+import { particleSteps, type Framing, type ParticleSet } from './layout.ts';
+import { cappedPixelRatio, evenFirstOrder, QUALITY, reorder, type QualityLevel } from './quality.ts';
 import type { ScatterGrid } from './scatter-grid.ts';
 import { fragment, vertex } from './shaders.ts';
+import { runInSlices, wait } from './slices.ts';
 
 export interface SceneRenderer {
   /** Size in CSS pixels. The canvas keeps whatever size its CSS gives it. */
@@ -14,6 +16,18 @@ export interface SceneRenderer {
   dispose(): void;
 }
 
+// OGL requests these when it starts. The first request of each waits for the GPU process.
+const OGL_EXTENSIONS = [
+  'EXT_color_buffer_float',
+  'OES_texture_float_linear',
+  'WEBGL_compressed_texture_astc',
+  'EXT_texture_compression_bptc',
+  'WEBGL_compressed_texture_s3tc',
+  'WEBGL_compressed_texture_etc1',
+  'WEBGL_compressed_texture_pvrtc',
+  'WEBKIT_WEBGL_compressed_texture_pvrtc',
+  'EXT_texture_filter_anisotropic',
+];
 const PARTICLE_SEED = 7;
 // CSS pixels of the size the scene was tuned at.
 const REFERENCE_AREA = 1316 * 740;
@@ -27,16 +41,41 @@ const CONTEXT_ATTRIBUTES: WebGLContextAttributes = {
   antialias: false,
 };
 
-/** Returns null when WebGL2 is unavailable. Throws when the shaders do not build. */
-export function createSceneRenderer(
+/**
+ * Resolves to null when WebGL2 is unavailable. Rejects when the shaders do not build or the
+ * signal aborts. The slow parts run in the background or in short slices, and until they are
+ * done the canvas is left as it is.
+ */
+export async function createSceneRenderer(
   canvas: HTMLCanvasElement,
   framing: Framing,
   grid: ScatterGrid,
-): SceneRenderer | null {
+  signal: AbortSignal,
+): Promise<SceneRenderer | null> {
   // Probed first because OGL silently falls back to WebGL1.
   const gl: WebGL2RenderingContext | null = canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
   if (!gl) return null;
 
+  const releaseCompiled = await compileAhead(gl, vertex, fragment, signal);
+  try {
+    const attributes = await runInSlices(setupSteps(gl, framing), signal);
+    // The build below is the longest single step, so it gets a task of its own.
+    await wait(0);
+    signal.throwIfAborted();
+    return buildSceneRenderer(canvas, gl, framing, grid, attributes);
+  } finally {
+    releaseCompiled();
+  }
+}
+
+/** Synchronous, so nothing can change the canvas or the page halfway through. */
+function buildSceneRenderer(
+  canvas: HTMLCanvasElement,
+  gl: WebGL2RenderingContext,
+  framing: Framing,
+  grid: ScatterGrid,
+  attributes: ParticleSet,
+): SceneRenderer {
   // OGL writes a fixed pixel size into the canvas style; layout belongs to the page.
   const { cssText } = canvas.style;
   const renderer = new Renderer({ canvas, ...CONTEXT_ATTRIBUTES });
@@ -94,14 +133,11 @@ export function createSceneRenderer(
   // The colors are already premultiplied by the fragment shader.
   program.setBlendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
-  const particles = createParticles(framing, PARTICLE_SEED);
-  const order = evenFirstOrder(particles.count);
-  const attribute = (size: number, data: Float32Array) => ({ size, data: reorder(data, size, order) });
   const geometry = new Geometry(renderer.gl, {
-    position: attribute(3, particles.position),
-    seed: attribute(4, particles.seed),
-    kind: attribute(1, particles.kind),
-    crest: attribute(1, particles.crest),
+    position: { size: 3, data: attributes.position },
+    seed: { size: 4, data: attributes.seed },
+    kind: { size: 1, data: attributes.kind },
+    crest: { size: 1, data: attributes.crest },
   });
 
   // Positions are not in world space, so bounds-based culling would be meaningless.
@@ -140,7 +176,7 @@ export function createSceneRenderer(
       if (disposed) return;
       quality = level;
       const half = level >= QUALITY.halfParticles;
-      geometry.setDrawRange(0, half ? Math.ceil(particles.count / 2) : particles.count);
+      geometry.setDrawRange(0, half ? Math.ceil(attributes.count / 2) : attributes.count);
       resize(size.width, size.height);
     },
     render(timeSeconds) {
@@ -177,8 +213,22 @@ function buildFailure(gl: WebGL2RenderingContext, program: Program): string | nu
   return logs.filter(Boolean).join('\n') || 'no GL log available';
 }
 
-function reorder(data: Float32Array, size: number, order: Uint32Array): Float32Array {
-  const sorted = new Float32Array(data.length);
-  order.forEach((from, to) => sorted.set(data.subarray(from * size, (from + 1) * size), to * size));
-  return sorted;
+/** Everything that can be done before OGL takes over the canvas. */
+function* setupSteps(gl: WebGL2RenderingContext, framing: Framing): Generator<void, ParticleSet> {
+  for (const name of OGL_EXTENSIONS) {
+    gl.getExtension(name);
+    yield;
+  }
+
+  // Sorted so that any first half of the particles covers the whole scene.
+  const particles = yield* particleSteps(framing, PARTICLE_SEED);
+  const order = evenFirstOrder(particles.count);
+  yield;
+  const position = reorder(particles.position, 3, order);
+  yield;
+  const seed = reorder(particles.seed, 4, order);
+  yield;
+  const kind = reorder(particles.kind, 1, order);
+  const crest = reorder(particles.crest, 1, order);
+  return { count: particles.count, position, seed, kind, crest };
 }

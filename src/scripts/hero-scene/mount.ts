@@ -57,6 +57,7 @@ export function mountHeroScene(hero: HTMLElement, canvas: HTMLCanvasElement): ()
   let quality: QualityLevel = QUALITY.full;
   let pageReady = false;
   let loading = false;
+  let building: AbortController | null = null;
   let visible = false;
   let contextLost = false;
   let failed = false;
@@ -89,6 +90,8 @@ export function mountHeroScene(hero: HTMLElement, canvas: HTMLCanvasElement): ()
   };
 
   const release = () => {
+    building?.abort();
+    building = null;
     stopFrames();
     resetPointer();
     renderer?.dispose();
@@ -195,26 +198,48 @@ export function mountHeroScene(hero: HTMLElement, canvas: HTMLCanvasElement): ()
     frame = requestAnimationFrame(tick);
   };
 
-  /** Builds the renderer and draws its first frame. */
-  const build = (create: typeof createSceneRenderer) => {
+  const hasSize = () => canvas.clientWidth > 0 && canvas.clientHeight > 0;
+
+  /**
+   * Builds the renderer and draws its first frame. The page can change while this waits, so
+   * release() aborts it, and nothing of an aborted build reaches the scene.
+   */
+  const build = async (create: typeof createSceneRenderer) => {
     // A renderer built on a canvas without size would draw distorted.
-    if (!(canvas.clientWidth > 0 && canvas.clientHeight > 0)) return;
+    if (building || !hasSize()) return;
+    const attempt = new AbortController();
+    building = attempt;
     keepBuffer();
     const name: FramingName = mobile.matches ? 'mobile' : 'desktop';
     try {
-      grid = new ScatterGrid(GRID[name].cols, GRID[name].rows);
-      renderer = create(canvas, FRAMINGS[name], grid);
-      if (!renderer) {
+      const builtGrid = new ScatterGrid(GRID[name].cols, GRID[name].rows);
+      const built = await create(canvas, FRAMINGS[name], builtGrid, attempt.signal);
+      if (attempt.signal.aborted) {
+        built?.dispose();
+        return;
+      }
+      building = null;
+      renderer = built;
+      grid = builtGrid;
+      if (!built) {
         // WebGL2 is unavailable.
         failed = true;
         stop();
         return;
       }
-      renderer.setQuality(quality);
-      renderer.resize(canvas.clientWidth, canvas.clientHeight);
-      renderer.render(elapsed);
+      if (!hasSize()) {
+        // The resize observer starts over once there is a size again.
+        stop();
+        return;
+      }
+      built.setQuality(quality);
+      built.resize(canvas.clientWidth, canvas.clientHeight);
+      built.render(elapsed);
       hero.dataset.scene = 'live';
+      sync();
     } catch (error) {
+      if (attempt.signal.aborted) return;
+      building = null;
       fail(error);
     }
   };
@@ -248,8 +273,8 @@ export function mountHeroScene(hero: HTMLElement, canvas: HTMLCanvasElement): ()
       void load();
       return;
     }
-    if (!renderer) build(createRenderer);
     if (renderer) startFrames();
+    else void build(createRenderer);
   }
 
   const onPointer = (event: PointerEvent) => {
@@ -314,7 +339,8 @@ export function mountHeroScene(hero: HTMLElement, canvas: HTMLCanvasElement): ()
       // data-scene stays on so the still does not flash while the renderer is rebuilt.
       release();
       sync();
-      if (!renderer) delete hero.dataset.scene;
+      // Off screen nothing is rebuilt yet, so the old image must not stay in memory.
+      if (!building) stop();
     },
     { signal },
   );

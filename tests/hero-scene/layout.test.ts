@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FRAMINGS, KIND, createParticles, ridgeY } from '../../src/scripts/hero-scene/layout.ts';
+import { FRAMINGS, KIND, createParticles, particleSteps, ridgeY } from '../../src/scripts/hero-scene/layout.ts';
 
 for (const [name, framing] of Object.entries(FRAMINGS)) {
   const set = createParticles(framing, 7);
@@ -98,6 +98,18 @@ for (const [name, framing] of Object.entries(FRAMINGS)) {
     assert.deepEqual(createParticles(framing, 7).position, set.position);
   });
 }
+
+test('particles are built in many small steps', () => {
+  const steps = particleSteps(FRAMINGS.desktop, 7);
+  let count = 0;
+  let result = steps.next();
+  while (!result.done) {
+    count++;
+    result = steps.next();
+  }
+  assert.ok(count > 100);
+  assert.deepEqual(result.value, createParticles(FRAMINGS.desktop, 7));
+});
 
 test('ridge curves pass through their points and clamp outside them', () => {
   const ridge = FRAMINGS.desktop.ridges[0];

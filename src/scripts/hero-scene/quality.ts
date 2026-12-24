@@ -108,3 +108,14 @@ export function evenFirstOrder(count: number): Uint32Array {
   for (let i = 0; i < count; i++) order[i] = i < evens ? i * 2 : (i - evens) * 2 + 1;
   return order;
 }
+
+/** Copies items of the given size into the order. Plain loops: this runs while the page starts. */
+export function reorder(data: Float32Array, size: number, order: Uint32Array): Float32Array {
+  const sorted = new Float32Array(data.length);
+  let to = 0;
+  for (let i = 0; i < order.length; i++) {
+    const from = order[i] * size;
+    for (let j = 0; j < size; j++) sorted[to++] = data[from + j];
+  }
+  return sorted;
+}
