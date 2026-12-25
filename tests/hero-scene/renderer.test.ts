@@ -1,15 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { figureCount } from '../../src/scripts/hero-scene/figures.ts';
 import type { Framing } from '../../src/scripts/hero-scene/layout.ts';
 import { FRAMINGS } from '../../src/scripts/hero-scene/layout.ts';
 import { createSceneRenderer } from '../../src/scripts/hero-scene/renderer.ts';
+import { QUALITY } from '../../src/scripts/hero-scene/quality.ts';
 import { ScatterGrid } from '../../src/scripts/hero-scene/scatter-grid.ts';
 
 const LINK_STATUS = 0x8b82;
 const framing: Framing = { ...FRAMINGS.mobile, count: 400 };
 
 /** A canvas whose WebGL2 context counts live objects and records the calls that matter. */
-const fakeCanvas = ({ links = true, onCall = (_name: string) => {} } = {}) => {
+const fakeCanvas = ({ links = true, onCall = (_name: string, _args: unknown[] = []) => {} } = {}) => {
   const alive = new Set<object>();
   const calls: string[] = [];
   const state = { lost: false, resizes: 0 };
@@ -28,9 +30,10 @@ const fakeCanvas = ({ links = true, onCall = (_name: string) => {} } = {}) => {
       if (key in target) return target[key];
       if (/^[A-Z]/.test(key)) return key;
       if (!/^[a-z]+[A-Z]|^viewport$|^clear$|^enable$|^disable$/.test(key)) return undefined;
-      return (object: object) => {
+      return (...args: unknown[]) => {
+        const object = args[0] as object;
         calls.push(key);
-        onCall(key);
+        onCall(key, args);
         if (key.startsWith('create')) {
           const created = {};
           alive.add(created);
@@ -157,4 +160,23 @@ test('shaders that do not link reject and delete every object', async (t) => {
   const { canvas, alive } = fakeCanvas({ links: false });
   await assert.rejects(start(canvas), /broken on purpose/);
   assert.equal(alive.size, 0);
+});
+
+test('the figures are drawn last, and keep all their points at half the particles', async (t) => {
+  Object.assign(globalThis, { window: { devicePixelRatio: 1 } });
+  t.after(() => Reflect.deleteProperty(globalThis, 'window'));
+  const draws: { start: number; end: number }[] = [];
+  const { canvas } = fakeCanvas({
+    onCall: (name, args = []) => {
+      const [, start, count] = args as number[];
+      if (name === 'drawArrays') draws.push({ start, end: start + count });
+    },
+  });
+  const renderer = await start(canvas);
+  renderer?.resize(390, 844);
+  renderer?.render(0);
+  renderer?.setQuality(QUALITY.halfParticles);
+  renderer?.render(0);
+  const end = framing.count + figureCount(framing);
+  assert.deepEqual(draws, [{ start: 0, end }, { start: framing.count / 2, end }]);
 });

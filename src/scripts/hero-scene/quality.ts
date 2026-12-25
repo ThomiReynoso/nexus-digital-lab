@@ -117,7 +117,7 @@ function stepDown(level: QualityLevel, pixelRatio: number): QualityLevel {
   }
 }
 
-/** Even indices first, so drawing only the first half still covers every group evenly. */
+/** Even indices first, so drawing only one of the halves still covers every group evenly. */
 export function evenFirstOrder(count: number): Uint32Array {
   const order = new Uint32Array(count);
   const evens = Math.ceil(count / 2);
@@ -125,13 +125,22 @@ export function evenFirstOrder(count: number): Uint32Array {
   return order;
 }
 
-/** Copies items of the given size into the order. Plain loops: this runs while the page starts. */
-export function reorder(data: Float32Array, size: number, order: Uint32Array): Float32Array {
-  const sorted = new Float32Array(data.length);
+/**
+ * Copies items of the given size into the order, followed by the tail as it is.
+ * Plain loops: this runs while the page starts.
+ */
+export function reorder(
+  data: Float32Array,
+  size: number,
+  order: Uint32Array,
+  tail: Float32Array = new Float32Array(0),
+): Float32Array {
+  const sorted = new Float32Array(data.length + tail.length);
   let to = 0;
   for (let i = 0; i < order.length; i++) {
     const from = order[i] * size;
     for (let j = 0; j < size; j++) sorted[to++] = data[from + j];
   }
+  sorted.set(tail, to);
   return sorted;
 }

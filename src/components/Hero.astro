@@ -1,5 +1,5 @@
 ---
-import { FRAMINGS } from '../scripts/hero-scene/layout.ts';
+import { FIGURE_BOX, FRAMINGS } from '../scripts/hero-scene/layout.ts';
 
 const percent = (fraction: number) => `${fraction * 100}%`;
 const { desktop, mobile } = FRAMINGS;
@@ -9,32 +9,24 @@ const focusVars = {
   '--focus-y': percent(desktop.focus.y),
   '--mobile-focus-x': percent(mobile.focus.x),
   '--mobile-focus-y': percent(mobile.focus.y),
+  '--figures-height': percent(FIGURE_BOX.height * desktop.figures.height),
+  '--mobile-figures-height': percent(FIGURE_BOX.height * mobile.figures.height),
+  '--figures-ratio': FIGURE_BOX.width / FIGURE_BOX.height,
+  '--figures-x': percent(FIGURE_BOX.left / FIGURE_BOX.width),
+  '--figures-y': percent(FIGURE_BOX.top / FIGURE_BOX.height),
 };
 ---
 
 <section class="hero" id="hero" style={focusVars}>
-  <!-- Decorative scene, bottom to top: still image, core light, particles, figures, shade -->
+  <!-- Decorative scene, bottom to top: still image, core light, particles, figures
+       until the particles draw them, shade -->
   <picture class="hero-still" aria-hidden="true">
     <source media="(max-width: 768px)" srcset="/hero-singularity-mobile.webp" width="780" height="1688" />
     <img src="/hero-singularity-desktop.webp" alt="" width="1920" height="1080" fetchpriority="high" />
   </picture>
   <div class="hero-core" aria-hidden="true"></div>
   <canvas class="hero-canvas" aria-hidden="true"></canvas>
-  <svg class="hero-figures" viewBox="80 132 610 748" aria-hidden="true" focusable="false">
-    <defs>
-      <linearGradient id="hero-shadow" gradientUnits="userSpaceOnUse" x1="520" y1="550" x2="120" y2="870">
-        <stop offset="0" stop-color="#000" stop-opacity="0.65" />
-        <stop offset="1" stop-color="#000" stop-opacity="0.3" />
-      </linearGradient>
-    </defs>
-    <path fill="url(#hero-shadow)" d="M447 552H492L112 878L84 860ZM607 552H652L272 878L244 860Z" />
-    <g fill="#000">
-      <circle cx="475" cy="184" r="35" />
-      <path d="M432 232H518L527 372H505L519 555H485L475 425L465 555H431L445 372H423Z" />
-      <circle cx="632" cy="166" r="35" />
-      <path d="M586 214H678L686 370H664L679 555H644L632 420L620 555H585L600 370H577Z" />
-    </g>
-  </svg>
+  <img class="hero-figures" src="/hero-figures.webp" alt="" width="271" height="306" decoding="async" aria-hidden="true" />
   <div class="hero-shade" aria-hidden="true"></div>
 
   <!-- Content -->
@@ -64,7 +56,8 @@ const focusVars = {
     background: #0A0A0A;
     --scene-x: var(--focus-x);
     --scene-y: var(--focus-y);
-    --core-size: 44vmin;
+    --scene-figures: var(--figures-height);
+    --core-size: 62vmin;
   }
 
   .hero-still,
@@ -126,13 +119,22 @@ const focusVars = {
     opacity: 0;
   }
 
-  /* The figures are 7% of the hero height; the offsets put the glow behind their torsos */
+  /* The same people as in the canvas, exported from it to the box in layout.ts */
   .hero-figures {
     left: var(--scene-x);
     top: var(--scene-y);
-    height: 12.4%;
-    aspect-ratio: 610 / 748;
-    transform: translate(-77.7%, -22.5%);
+    width: auto;
+    max-width: none;
+    height: var(--scene-figures);
+    aspect-ratio: var(--figures-ratio);
+    transform: translate(var(--figures-x), var(--figures-y));
+    transition: opacity 0.4s ease;
+  }
+
+  /* Leaves once the canvas is nearly opaque, so the figures never turn pale in between */
+  .hero[data-scene="live"] .hero-figures {
+    opacity: 0;
+    transition-delay: 0.6s;
   }
 
   .hero-shade {
@@ -275,7 +277,8 @@ const focusVars = {
       padding-bottom: 34svh;
       --scene-x: var(--mobile-focus-x);
       --scene-y: var(--mobile-focus-y);
-      --core-size: 72vmin;
+      --scene-figures: var(--mobile-figures-height);
+      --core-size: 100vmin;
     }
 
     .hero-shade {

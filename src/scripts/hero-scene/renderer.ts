@@ -1,6 +1,7 @@
 import { Geometry, Mesh, Program, Renderer, Texture, type OGLRenderingContext } from 'ogl';
 
 import { compileAhead } from './compile-ahead.ts';
+import { figureSteps } from './figures.ts';
 import { particleSteps, type Framing, type ParticleSet } from './layout.ts';
 import { cappedPixelRatio, evenFirstOrder, QUALITY, reorder, type QualityLevel } from './quality.ts';
 import type { ScatterGrid } from './scatter-grid.ts';
@@ -31,6 +32,7 @@ const OGL_EXTENSIONS = [
   'EXT_texture_filter_anisotropic',
 ];
 const PARTICLE_SEED = 7;
+const FIGURE_SEED = 11;
 // CSS pixels of the size the scene was tuned at.
 const REFERENCE_AREA = 1316 * 740;
 const MAX_POINT_GROWTH = 1.4;
@@ -99,6 +101,7 @@ function buildProgram(gl: WebGL2RenderingContext, framing: Framing, cleanup: Cle
       uTime: { value: 0 },
       uAspect: { value: 1 },
       uPointScale: { value: 1 },
+      uHeight: { value: 1 },
       uFocus: { value: [framing.focus.x, framing.focus.y] },
       uStream: { value: framing.stream.map(({ x, y }) => [x, y]) },
     },
@@ -188,6 +191,7 @@ function buildScene(
     renderer.height = canvas.height = Math.round(height * pixelRatio);
     renderer.dpr = 1;
     uniforms.uAspect.value = width / height;
+    uniforms.uHeight.value = canvas.height;
     // Larger screens spread the same points over more area, so each one grows a little.
     const growth = Math.sqrt(Math.sqrt((width * height) / REFERENCE_AREA));
     uniforms.uPointScale.value = pixelRatio * Math.min(Math.max(growth, 1), MAX_POINT_GROWTH);
@@ -201,8 +205,9 @@ function buildScene(
     setQuality(level) {
       if (disposed) return;
       quality = level;
-      const half = level >= QUALITY.halfParticles;
-      geometry.setDrawRange(0, half ? Math.ceil(attributes.count / 2) : attributes.count);
+      // Leaves out the first half of the scene. The figures at the end always stay whole.
+      const skipped = level >= QUALITY.halfParticles ? Math.ceil(framing.count / 2) : 0;
+      geometry.setDrawRange(skipped, attributes.count - skipped);
       resize(size.width, size.height);
     },
     render(timeSeconds) {
@@ -243,15 +248,17 @@ function* setupSteps(gl: WebGL2RenderingContext, framing: Framing): Generator<vo
     yield;
   }
 
-  // Sorted so that any first half of the particles covers the whole scene.
+  // Sorted so that each half of the particles covers the whole scene.
   const particles = yield* particleSteps(framing, PARTICLE_SEED);
   const order = evenFirstOrder(particles.count);
   yield;
-  const position = reorder(particles.position, 3, order);
+  // The figures go last in the buffers, so nothing of the scene is drawn over them.
+  const figures = yield* figureSteps(framing, FIGURE_SEED);
+  const position = reorder(particles.position, 3, order, figures.position);
   yield;
-  const seed = reorder(particles.seed, 4, order);
+  const seed = reorder(particles.seed, 4, order, figures.seed);
   yield;
-  const kind = reorder(particles.kind, 1, order);
-  const crest = reorder(particles.crest, 1, order);
-  return { count: particles.count, position, seed, kind, crest };
+  const kind = reorder(particles.kind, 1, order, figures.kind);
+  const crest = reorder(particles.crest, 1, order, figures.crest);
+  return { count: particles.count + figures.count, position, seed, kind, crest };
 }

@@ -1,17 +1,19 @@
+import { FIGURE_KIND } from './figures.ts';
 import { KIND } from './layout.ts';
 
 // Positions are viewport fractions with y down. Distances, including grid offsets,
 // are in height units: x fractions are multiplied by uAspect to get them.
 export const vertex = /* glsl */ `#version 300 es
 
-in vec3 position; // x, y, depth
+in vec3 position; // x, y, depth. For the figures: offset from the focus and point diameter
 in vec4 seed;
 in float kind;
-in float crest; // distance below the dune crest, in viewport fractions
+in float crest; // distance below the dune crest, in viewport fractions. See figures.ts for the rest
 
 uniform float uTime;
 uniform float uAspect;
 uniform float uPointScale;
+uniform float uHeight; // of the canvas, in its own pixels
 uniform vec2 uFocus;
 uniform vec2 uStream[4];
 uniform highp sampler2D uGrid;
@@ -20,12 +22,13 @@ out vec3 vColor;
 out float vAlpha;
 
 const float TAU = 6.28318530718;
-const float GLOW_RADIUS = 0.44;
-const float FOCUS_LIGHT_RADIUS = 0.42;
+const float GLOW_RADIUS = 0.62;
+const float FOCUS_LIGHT_RADIUS = 0.59;
 
 const vec3 LILAC_DEEP = vec3(123.0, 107.0, 176.0) / 255.0; // #7B6BB0
 const vec3 LILAC = vec3(184.0, 169.0, 217.0) / 255.0; // #B8A9D9
 const vec3 GREEN_LIGHT = vec3(184.0, 232.0, 174.0) / 255.0; // #B8E8AE
+const vec3 FIGURE = vec3(5.0) / 255.0; // #050505
 const vec3 GREEN = vec3(111.0, 207.0, 90.0) / 255.0; // #6FCF5A
 
 // An extra random value in [0, 1), independent enough from the seed it comes from.
@@ -44,6 +47,7 @@ void main() {
   vec2 point = position.xy;
   float size = mix(1.2, 2.4, 0.3 * depth + 0.7 * hash(2.0));
   bool isStar = false;
+  bool isFigure = kind > ${KIND.star}.5;
   // Narrows the light and the stream on portrait screens, where the height is much larger.
   float fit = min(1.0, uAspect * 1.4);
 
@@ -92,6 +96,20 @@ void main() {
     vColor = mix(vec3(1.0), mix(vivid(GREEN, 1.15), vivid(GREEN_LIGHT, 1.6), seed.w), smoothstep(0.06, 0.2, radius));
     vAlpha = pow(1.0 - radius, 0.9) * mix(0.3, 1.0, seed.z) * pulse;
     size *= mix(1.4, 0.95, radius);
+  } else if (isFigure) {
+    point = uFocus + position.xy / toUnits;
+    if (kind < ${FIGURE_KIND.shadow}.5) {
+      vColor = FIGURE;
+      vAlpha = mix(0.95, 0.15, smoothstep(0.1, 1.0, crest)) * mix(0.6, 1.0, seed.y);
+    } else if (kind < ${FIGURE_KIND.body}.5) {
+      // Only the loose points drift, so the outline stays still.
+      point += crest * 0.3 * vec2(sin(uTime * 0.7 + seed.x * TAU), cos(uTime * 0.5 + seed.y * TAU)) / toUnits;
+      vColor = FIGURE;
+      vAlpha = crest > 0.0 ? mix(0.5, 1.0, seed.z) : 1.0;
+    } else {
+      vColor = mix(LILAC, GREEN_LIGHT, step(0.35, seed.x));
+      vAlpha = crest * mix(0.12, 0.6, seed.y * seed.y) * (0.85 + 0.15 * sin(uTime + seed.z * TAU));
+    }
   } else {
     isStar = true;
     float twinkle = 0.5 + 0.5 * sin(uTime * mix(0.5, 2.0, seed.y) + seed.x * TAU);
@@ -102,18 +120,20 @@ void main() {
   if (!isStar) {
     // Sampled around the resting position, so the edge of the scatter dissolves point by
     // point. Texture row 0 is the top, matching y down.
-    vec2 jitter = (vec2(hash(4.0), hash(5.0)) - 0.5) * 0.09;
+    vec2 jitter = (vec2(hash(4.0), hash(5.0)) - 0.5) * (isFigure ? 0.03 : 0.09);
     vec2 offset = texture(uGrid, point + jitter / toUnits).xy;
     float reach = hash(6.0);
     // Squared: most points move a little, some fly, and a fifth stay behind.
     reach = smoothstep(0.2, 0.3, reach) * mix(0.15, 1.5, reach * reach);
+    // Gentler on the figures, so a slow pass ruffles them and only a fast one takes them apart.
+    if (isFigure) reach *= 0.42;
     float turn = (hash(1.0) + hash(7.0) - 1.0) * 2.4;
     offset = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * offset * reach;
     point += offset / toUnits;
   }
 
   gl_Position = vec4(point.x * 2.0 - 1.0, 1.0 - point.y * 2.0, 0.0, 1.0);
-  gl_PointSize = size * uPointScale;
+  gl_PointSize = isFigure ? position.z * uHeight : size * uPointScale;
 }
 `;
 

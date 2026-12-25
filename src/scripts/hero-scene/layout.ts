@@ -2,6 +2,20 @@ import type { Point } from './scatter-grid.ts';
 
 export type FramingName = 'desktop' | 'mobile';
 
+export interface FigurePoints {
+  shadow: number;
+  body: number;
+  /** Points of the bodies that have come loose from the outline. */
+  stray: number;
+  rim: number;
+}
+
+export interface FigureFraming {
+  /** Height of the man, in viewport fractions. */
+  height: number;
+  points: FigurePoints;
+}
+
 export interface Framing {
   count: number;
   maxPixelRatio: number;
@@ -10,7 +24,14 @@ export interface Framing {
   stream: [Point, Point, Point, Point];
   /** Dune crests from back to front, each sorted by x. */
   ridges: Point[][];
+  figures: FigureFraming;
 }
+
+/** Ground line below the focus, in heights of the man. The glow ends up behind the torsos. */
+export const FIGURE_GROUND = 0.5;
+
+/** Area around the focus that holds both people and their shadows, in heights of the man. */
+export const FIGURE_BOX = { left: -1.1, top: -0.6, width: 1.55, height: 1.75 } as const;
 
 export const FRAMINGS: Record<FramingName, Framing> = {
   desktop: {
@@ -48,6 +69,7 @@ export const FRAMINGS: Record<FramingName, Framing> = {
         { x: 1, y: 0.895 },
       ],
     ],
+    figures: { height: 0.115, points: { shadow: 2100, body: 5200, stray: 110, rim: 550 } },
   },
   mobile: {
     count: 30000,
@@ -78,6 +100,7 @@ export const FRAMINGS: Record<FramingName, Framing> = {
         { x: 1, y: 0.93 },
       ],
     ],
+    figures: { height: 0.1, points: { shadow: 1000, body: 2650, stray: 50, rim: 280 } },
   },
 };
 
@@ -235,11 +258,11 @@ function slopeAt(ridge: Point[], i: number): number {
 }
 
 /** Keeps values below 1 after they are rounded into a Float32Array. */
-function randomFloat32(random: () => number): number {
+export function randomFloat32(random: () => number): number {
   return Math.min(Math.fround(random()), 1 - 2 ** -24);
 }
 
-function mulberry32(seed: number): () => number {
+export function mulberry32(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
     state = (state + 0x6d2b79f5) >>> 0;
