@@ -1,4 +1,9 @@
 ---
+import { Image } from 'astro:assets';
+import webImage from '../assets/services/svc-1.png';
+import automationImage from '../assets/services/svc-4.jpg';
+import strategyImage from '../assets/services/svc-5.jpg';
+import contentImage from '../assets/services/svc-2.png';
 ---
 
 <section class="services" id="servicios">
@@ -10,7 +15,7 @@
 
       <!-- Card 1 — Desarrollo web (FEATURED) -->
       <div class="svc svc-1" data-svc style="background:#2a2a2a;" data-svc-card>
-        <img src="/images/svc-1.jpg" alt="Desarrollo web" class="svc-img" />
+        <Image src={webImage} alt="Desarrollo web" class="svc-img" />
         <div class="svc-content">
           <span class="svc-badge">
             01
@@ -36,7 +41,8 @@
 
       <!-- Card 2 — Automatización de procesos -->
       <div class="svc svc-2 svc-landscape" data-svc style="background:#3a2f1e;" data-svc-card>
-        <img src="/images/svc-4.jpg" alt="Automatización de procesos" class="svc-img" />
+        {/* Wide image cropped by height on mobile, so it needs more pixels than its box is wide. */}
+        <Image src={automationImage} alt="Automatización de procesos" class="svc-img" widths={[800, 1200, 1600, 2010]} sizes="(max-width: 600px) 670px, (max-width: 900px) 545px, 790px" />
         <div class="svc-content">
           <div class="svc-inline-header">
             <span class="svc-badge">
@@ -63,7 +69,7 @@
       <!-- Card 3 — Estrategia digital -->
 
       <div class="svc svc-3 svc-landscape" data-svc style="background:#1a1a1e;" data-svc-card>
-        <img src="/images/svc-5.jpg" alt="Estrategia digital" class="svc-img" />
+        <Image src={strategyImage} alt="Estrategia digital" class="svc-img" widths={[360, 720, 1050]} sizes="(max-width: 600px) calc(100vw - 42px), 350px" />
         <div class="svc-content">
           <span class="svc-badge">
             03
@@ -85,7 +91,7 @@
 
       <!-- Card 4 — Producción de contenido visual -->
       <div class="svc svc-4 svc-landscape" data-svc style="background:#2d1f3d;" data-svc-card>
-        <img src="/images/svc-2.jpg" alt="Contenido visual" class="svc-img" />
+        <Image src={contentImage} alt="Contenido visual" class="svc-img" />
         <div class="svc-content">
           <span class="svc-badge">
             04

@@ -1,5 +1,7 @@
 ---
 import '../styles/global.css';
+import { Image } from 'astro:assets';
+import preloaderLogo from '../assets/logo-simple.png';
 
 interface Props {
   title?: string;
@@ -244,6 +246,18 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? 'https://calaxstu
       }
     </style>
 
+    <!-- Scripts remove the preloader and reveal the hero copy, so undo both when scripting is off.
+         The custom cursor also needs scripts, so restore the native one -->
+    <noscript>
+      <style is:inline>
+        #preloader { display: none !important; }
+        .hero-tag, .hero-sub, .hero-actions a { opacity: 1 !important; }
+        .hero-title { visibility: visible !important; }
+        body, a, button { cursor: revert !important; }
+        #cursor-dot, #cursor-ring { display: none !important; }
+      </style>
+    </noscript>
+
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -285,7 +299,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? 'https://calaxstu
     {!minimal && (
       <div id="preloader" aria-hidden="true">
         <div id="preloader-logo">
-          <img id="preloader-img" src="/logo-simple.png" alt="Calax Studio logo" />
+          <Image id="preloader-img" src={preloaderLogo} alt="Calax Studio logo" widths={[160, 320, 480, 520]} sizes="clamp(160px, 26vw, 260px)" quality={90} loading="eager" />
           <div id="preloader-brand">
             <span class="slide-up-char">C</span>
             <span class="slide-up-char">a</span>
@@ -457,6 +471,9 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? 'https://calaxstu
               duration: 0.2,
               ease: 'power1.out',
             });
+
+          // Play the 2.9s of tweens above in about 1.5s so content shows sooner
+          tl.timeScale(2);
         }
 
         // ─── CTA sparkle on hover ────────────────────────────────────────────────
