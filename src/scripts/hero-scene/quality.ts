@@ -2,7 +2,7 @@
 export const MAX_DRAWING_PIXELS = 3_700_000;
 
 /** Ordered steps down. Each level keeps the reductions of the ones before it. */
-export const QUALITY = { full: 0, onePixelRatio: 1, halfParticles: 2, still: 3 } as const;
+export const QUALITY = { full: 0, halfParticles: 1, onePixelRatio: 2, still: 3 } as const;
 
 export type QualityLevel = (typeof QUALITY)[keyof typeof QUALITY];
 
@@ -92,8 +92,9 @@ export class QualityGovernor {
     const sorted = this.samples.sort((a, b) => a - b);
     const median = (sorted[SAMPLE_FRAMES / 2 - 1] + sorted[SAMPLE_FRAMES / 2]) / 2;
     const next = stepDown(this.level, pixelRatio);
-    // Battery savers cap displays at 30 fps, which is no reason to give up the scene.
-    const limit = next === QUALITY.still ? BELOW_30_FPS_MS : SLOW_FRAME_MS[rate];
+    // Battery savers cap displays at 30 fps. That costs particles, but it is no reason to
+    // blur the scene or to give it up.
+    const limit = next === QUALITY.halfParticles ? SLOW_FRAME_MS[rate] : BELOW_30_FPS_MS;
     if (median > limit) this.level = next;
     this.reset();
     return this.level;
@@ -109,9 +110,9 @@ export class QualityGovernor {
 function stepDown(level: QualityLevel, pixelRatio: number): QualityLevel {
   switch (level) {
     case QUALITY.full:
-      return pixelRatio > 1 ? QUALITY.onePixelRatio : QUALITY.halfParticles;
-    case QUALITY.onePixelRatio:
       return QUALITY.halfParticles;
+    case QUALITY.halfParticles:
+      return pixelRatio > 1 ? QUALITY.onePixelRatio : QUALITY.still;
     default:
       return QUALITY.still;
   }

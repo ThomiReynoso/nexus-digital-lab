@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   FRAME_RATE,
   MAX_DRAWING_PIXELS,
+  QUALITY,
   QualityGovernor,
   cappedPixelRatio,
   evenFirstOrder,
@@ -85,11 +86,11 @@ test('governor never steps back up', () => {
 
 test('governor reset clears samples and keeps the level', () => {
   const governor = new QualityGovernor();
-  feed(governor, 40, 60);
-  feed(governor, 40, 59);
+  feed(governor, 50, 60);
+  feed(governor, 50, 59);
   governor.reset();
-  assert.equal(sample(governor, 40), 1);
-  assert.equal(feed(governor, 40, 59), 2);
+  assert.equal(sample(governor, 50), 1);
+  assert.equal(feed(governor, 50, 59), 2);
 });
 
 test('even-first order is a permutation whose first half samples every other item', () => {
@@ -112,16 +113,18 @@ test('governor steps down once when 60 idle frames have a median above 42 ms', (
 test('governor skips the pixel ratio step on a screen where it changes nothing', () => {
   for (const pixelRatio of [1, 0.7]) {
     const governor = new QualityGovernor();
-    assert.equal(feed(governor, 50, 60, FRAME_RATE.active, pixelRatio), 2);
-    assert.equal(feed(governor, 50, 60, FRAME_RATE.active, pixelRatio), 3);
+    assert.equal(feed(governor, 50, 60, FRAME_RATE.active, pixelRatio), QUALITY.halfParticles);
+    assert.equal(feed(governor, 50, 60, FRAME_RATE.active, pixelRatio), QUALITY.still);
   }
-  assert.equal(feed(new QualityGovernor(), 50, 60, FRAME_RATE.active, 1.2), 1);
+  const sharp = new QualityGovernor();
+  assert.equal(feed(sharp, 50, 120, FRAME_RATE.active, 1.2), QUALITY.onePixelRatio);
 });
 
-test('a display capped at 30 fps keeps half the particles and never reaches the still', () => {
+test('a display capped at 30 fps gives up particles but never sharpness', () => {
   const governor = new QualityGovernor();
-  assert.equal(feed(governor, 33.4, 6000), 2);
-  assert.equal(feed(governor, 33.4, 6000, FRAME_RATE.idle), 2);
+  assert.equal(feed(governor, 33.4, 60), QUALITY.halfParticles);
+  assert.equal(feed(governor, 33.4, 6000), QUALITY.halfParticles);
+  assert.equal(feed(governor, 33.4, 6000, FRAME_RATE.idle), QUALITY.halfParticles);
 });
 
 test('a steady 20 fps while active reaches the still', () => {

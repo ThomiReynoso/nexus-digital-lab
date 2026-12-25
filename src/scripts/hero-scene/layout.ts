@@ -73,7 +73,7 @@ export const FRAMINGS: Record<FramingName, Framing> = {
   },
   mobile: {
     count: 30000,
-    maxPixelRatio: 1.5,
+    maxPixelRatio: 2,
     focus: { x: 0.5, y: 0.86 },
     stream: [
       { x: 0.95, y: -0.05 },

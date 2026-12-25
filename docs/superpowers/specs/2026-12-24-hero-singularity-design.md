@@ -65,7 +65,7 @@ At 768px and below, the scene is reframed with the glow and silhouettes centered
 
 - WebGL2 with a small library (OGL), loaded only on the page that uses the hero.
 - Starting budget: about 90k particles on desktop and 30k on mobile, tuned on real devices.
-- Pixel ratio capped at 2 on desktop and 1.5 on mobile.
+- Pixel ratio capped at 2.
 - Rendering pauses when the hero is off screen or the tab is hidden.
 - At most 60 frames per second, 30 while nothing is interacting, and a cap on total pixels for large screens.
 - On slow machines quality steps down automatically, ending in the still image. Visitors with data saving enabled get only the still.
