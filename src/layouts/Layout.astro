@@ -471,6 +471,9 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? 'https://calaxstu
               duration: 0.2,
               ease: 'power1.out',
             });
+
+          // Play the 2.9s of tweens above in about 1.5s so content shows sooner
+          tl.timeScale(2);
         }
 
         // ─── CTA sparkle on hover ────────────────────────────────────────────────
