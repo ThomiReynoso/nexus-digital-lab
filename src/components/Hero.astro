@@ -31,7 +31,6 @@ const focusVars = {
 
   <!-- Content -->
   <div class="hero-left">
-    <div class="hero-tag">Agencia Digital Boutique</div>
     <h1 class="hero-title">
       Tu negocio tiene una <em>historia.</em> Nosotros la convertimos en <em class="text-purple">presencia digital.</em>
     </h1>
@@ -140,7 +139,7 @@ const focusVars = {
   .hero-shade {
     /* The text block is centered below the 80px header, and the paragraph sits lower as the
        headline grows. This follows it, so the shade stays on the text at any size. */
-    --text-y: calc(50% + 30px + min(10vw, 194px));
+    --text-y: calc(50% - 2px + min(10vw, 194px));
     background:
       /* Secondary button, which is translucent */
       radial-gradient(
@@ -177,7 +176,6 @@ const focusVars = {
   }
 
   /* Hide hero content until GSAP animates it in — prevents flash */
-  .hero-tag,
   .hero-sub {
     opacity: 0;
   }
@@ -189,31 +187,6 @@ const focusVars = {
   .hero-title {
     visibility: hidden;
   }
-
-  .hero-tag {
-    margin-bottom: 32px;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    background: var(--color-purple-light);
-    color: var(--color-purple-deep);
-    font-size: 12px;
-    font-weight: 500;
-    letter-spacing: 0.06em;
-    padding: 6px 14px;
-    border-radius: 100px;
-    width: fit-content;
-  }
-
-  .hero-tag::before {
-    content: '';
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--color-purple-deep);
-    display: inline-block;
-  }
-
 
   .hero-title {
     font-family: var(--font-serif);
@@ -273,8 +246,9 @@ const focusVars = {
       min-height: 100vh; /* for browsers without svh */
       min-height: 100svh;
       padding-top: 80px;
-      padding-bottom: 34vh;
-      padding-bottom: 34svh;
+      /* Room for the scene. Small enough for the hero to fit between the browser bars */
+      padding-bottom: 25vh;
+      padding-bottom: 25svh;
       --scene-x: var(--mobile-focus-x);
       --scene-y: var(--mobile-focus-y);
       --scene-figures: var(--mobile-figures-height);
@@ -298,10 +272,7 @@ const focusVars = {
 
     .hero-sub {
       max-width: 100%;
-    }
-
-    .hero-tag {
-      margin-bottom: 24px;
+      margin-bottom: 28px;
     }
 
     .hero-sub {
@@ -324,6 +295,22 @@ const focusVars = {
     }
 
   }
+
+  /* Small phones, so the people stay above the browser bar */
+  @media (max-width: 768px) and (max-height: 620px) {
+    .hero {
+      padding-bottom: 18vh;
+      padding-bottom: 18svh;
+    }
+
+    .hero-left {
+      padding-top: 14px;
+    }
+
+    .hero-title {
+      margin-bottom: 18px;
+    }
+  }
 </style>
 
 <script>
@@ -336,7 +323,6 @@ const focusVars = {
   // ─── Wait for preloader to finish, then run hero choreography ──────────────
   function initHeroAnimations() {
     const heroTitle = document.querySelector('.hero-title') as HTMLElement;
-    const heroTag = document.querySelector('.hero-tag') as HTMLElement;
     const heroSub = document.querySelector('.hero-sub') as HTMLElement;
     const heroActions = document.querySelector('.hero-actions') as HTMLElement;
     const ctaButtons = document.querySelectorAll('.hero-actions a');
@@ -351,7 +337,7 @@ const focusVars = {
       // Make everything visible immediately
       gsap.set(heroTitle, { visibility: 'visible', opacity: 1, y: 0 });
       gsap.set(chars, { opacity: 1, y: 0 });
-      gsap.set([heroTag, heroSub, ctaButtons], { opacity: 1, y: 0 });
+      gsap.set([heroSub, ctaButtons], { opacity: 1, y: 0 });
       return;
     }
 
@@ -359,30 +345,21 @@ const focusVars = {
     gsap.set(heroTitle, { visibility: 'visible' }); // reveal wrapper so chars can animate
     gsap.set(chars, { opacity: 0, y: 30 });
     gsap.set(heroSub, { opacity: 0, y: 20 });
-    gsap.set(heroTag, { opacity: 0, y: -10 });
     gsap.set(ctaButtons, { opacity: 0, scale: 0.92 });
 
     // ─── Choreographed entrance timeline ──────────────────────────────────────
     const tl = gsap.timeline({ delay: 0.1 });
 
-    // 1. Badge drops in from above
-    tl.to(heroTag, {
-      opacity: 1,
-      y: 0,
-      duration: 0.5,
-      ease: 'power2.out',
-    });
-
-    // 2. Title chars stagger up
+    // 1. Title chars stagger up
     tl.to(chars, {
       opacity: 1,
       y: 0,
       duration: 0.6,
       stagger: 0.02,
       ease: 'power3.out',
-    }, '-=0.2');
+    });
 
-    // 3. Subtitle fades up
+    // 2. Subtitle fades up
     tl.to(heroSub, {
       opacity: 1,
       y: 0,
@@ -390,7 +367,7 @@ const focusVars = {
       ease: 'power2.out',
     }, '-=0.3');
 
-    // 4. CTA buttons scale in
+    // 3. CTA buttons scale in
     tl.to(ctaButtons, {
       opacity: 1,
       scale: 1,
