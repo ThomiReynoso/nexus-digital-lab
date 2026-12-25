@@ -1,0 +1,98 @@
+<!doctype html>
+<!--
+  Exports the images that stand in for the live hero scene. Development only: nothing in
+  src/ refers to this folder, so it is not part of the build.
+
+  Run it after any change to src/scripts/hero-scene/ that alters the first frame:
+    1. npx vite --config tools/hero-stills/vite.config.js
+    2. In Chrome, which can encode WebP, save the three links into public/.
+
+  The stills leave the figures out, because .hero-core is painted over them. The figures have
+  a transparent image of their own, which Hero.astro places by FIGURE_BOX.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Hero stills</title>
+    <style>
+      body { background: #333; color: #fff; font-family: sans-serif; }
+      img { display: block; max-width: 100%; max-height: 70vh; margin: 8px 0 32px; }
+    </style>
+  </head>
+  <body>
+    <script type="module">
+      import { FIGURE_BOX, FRAMINGS } from '/src/scripts/hero-scene/layout.ts';
+      import { createSceneRenderer } from '/src/scripts/hero-scene/renderer.ts';
+      import { ScatterGrid } from '/src/scripts/hero-scene/scatter-grid.ts';
+
+      const { desktop, mobile } = FRAMINGS;
+      const NO_FIGURES = { shadow: 0, body: 0, stray: 0, rim: 0 };
+
+      // Background of .hero. Opaque images are also much smaller.
+      const BACKGROUND = '#0A0A0A';
+
+      /** The first frame, at the given size in CSS pixels. */
+      async function firstFrame(framing, width, height, pixelRatio, background = 'transparent') {
+        Object.defineProperty(window, 'devicePixelRatio', { value: pixelRatio, configurable: true });
+        const canvas = document.createElement('canvas');
+        const scene = await createSceneRenderer(
+          canvas,
+          { ...framing, maxPixelRatio: pixelRatio },
+          new ScatterGrid(2, 2),
+          new AbortController().signal,
+        );
+        scene.resize(width, height);
+        scene.render(0);
+        // Copied in the same task, because WebGL clears its buffer afterwards.
+        const copy = document.createElement('canvas');
+        copy.width = canvas.width;
+        copy.height = canvas.height;
+        const context = copy.getContext('2d');
+        context.fillStyle = background;
+        context.fillRect(0, 0, copy.width, copy.height);
+        context.drawImage(canvas, 0, 0);
+        scene.dispose();
+        return copy;
+      }
+
+      function still(framing, width, height, pixelRatio) {
+        const figures = { ...framing.figures, points: NO_FIGURES };
+        return firstFrame({ ...framing, figures }, width, height, pixelRatio, BACKGROUND);
+      }
+
+      async function figures() {
+        const [width, height, pixelRatio] = [1440, 900, 2];
+        const frame = await firstFrame({ ...desktop, count: 0 }, width, height, pixelRatio);
+        const unit = desktop.figures.height * frame.height;
+        const copy = document.createElement('canvas');
+        copy.width = Math.round(FIGURE_BOX.width * unit);
+        copy.height = Math.round(FIGURE_BOX.height * unit);
+        copy
+          .getContext('2d')
+          .drawImage(
+            frame,
+            -(desktop.focus.x * frame.width + FIGURE_BOX.left * unit),
+            -(desktop.focus.y * frame.height + FIGURE_BOX.top * unit),
+          );
+        return copy;
+      }
+
+      async function offer(name, canvas, quality) {
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', quality));
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = name;
+        link.style.color = 'inherit';
+        link.textContent = `${name}, ${canvas.width}x${canvas.height}, ${Math.round(blob.size / 1000)} kB`;
+        const image = new Image();
+        image.src = link.href;
+        document.body.append(link, image);
+      }
+
+      await offer('hero-singularity-desktop.webp', await still(desktop, 1920, 1080, 1), 0.7);
+      await offer('hero-singularity-mobile.webp', await still(mobile, 390, 844, 2), 0.36);
+      await offer('hero-figures.webp', await figures(), 0.8);
+      document.body.dataset.ready = '';
+    </script>
+  </body>
+</html>
