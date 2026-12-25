@@ -246,6 +246,18 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? 'https://calaxstu
       }
     </style>
 
+    <!-- Scripts remove the preloader and reveal the hero copy, so undo both when scripting is off.
+         The custom cursor also needs scripts, so restore the native one -->
+    <noscript>
+      <style is:inline>
+        #preloader { display: none !important; }
+        .hero-tag, .hero-sub, .hero-actions a { opacity: 1 !important; }
+        .hero-title { visibility: visible !important; }
+        body, a, button { cursor: revert !important; }
+        #cursor-dot, #cursor-ring { display: none !important; }
+      </style>
+    </noscript>
+
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
