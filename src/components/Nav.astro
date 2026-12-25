@@ -1,4 +1,7 @@
 ---
+import { Image } from 'astro:assets';
+import logo from '../assets/logo1.png';
+
 interface Props {
   /** Prefix for in-page anchors; use "/" on pages other than the home. */
   base?: string;
@@ -8,7 +11,7 @@ const { base = '' } = Astro.props;
 ---
 
 <nav class="nav">
-  <a href={`${base}#hero`} class="logo"><img src="/logo1.png" alt="Calax Studio" class="logo-img" /></a>
+  <a href={`${base}#hero`} class="logo"><Image src={logo} alt="Calax Studio" class="logo-img" widths={[94, 188, 282]} sizes="94px" quality={90} loading="eager" /></a>
 
   <ul class="nav-links">
     <li><a href={`${base}#servicios`}>Servicios</a></li>

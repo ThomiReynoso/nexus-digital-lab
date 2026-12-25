@@ -1,4 +1,7 @@
 ---
+import { Image } from 'astro:assets';
+import logo from '../assets/logo1.png';
+
 interface Props {
   /** Prefix for in-page anchors; use "/" on pages other than the home. */
   base?: string;
@@ -21,7 +24,7 @@ const links = [
 
   <div class="footer-inner">
     <div class="footer-logo">
-      <img src="/logo1.png" alt="Calax Studio" class="footer-logo-img" />
+      <Image src={logo} alt="Calax Studio" class="footer-logo-img" widths={[134, 268, 402]} sizes="134px" quality={90} />
     </div>
 
     <nav class="footer-links">
