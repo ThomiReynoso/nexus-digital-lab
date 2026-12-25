@@ -120,13 +120,13 @@ void main() {
   if (!isStar) {
     // Sampled around the resting position, so the edge of the scatter dissolves point by
     // point. Texture row 0 is the top, matching y down.
-    vec2 jitter = (vec2(hash(4.0), hash(5.0)) - 0.5) * (isFigure ? 0.03 : 0.09);
+    vec2 jitter = (vec2(hash(4.0), hash(5.0)) - 0.5) * (isFigure ? 0.016 : 0.09);
     vec2 offset = texture(uGrid, point + jitter / toUnits).xy;
     float reach = hash(6.0);
     // Squared: most points move a little, some fly, and a fifth stay behind.
     reach = smoothstep(0.2, 0.3, reach) * mix(0.15, 1.5, reach * reach);
     // Gentler on the figures, so a slow pass ruffles them and only a fast one takes them apart.
-    if (isFigure) reach *= 0.42;
+    if (isFigure) reach *= 0.22;
     float turn = (hash(1.0) + hash(7.0) - 1.0) * 2.4;
     offset = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * offset * reach;
     point += offset / toUnits;

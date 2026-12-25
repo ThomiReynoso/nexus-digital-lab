@@ -27,11 +27,11 @@ export interface Framing {
   figures: FigureFraming;
 }
 
-/** Ground line below the focus, in heights of the man. The glow ends up behind the torsos. */
-export const FIGURE_GROUND = 0.5;
+/** Ground line below the focus, in heights of the man. The glow rises over their heads. */
+export const FIGURE_GROUND = 0.85;
 
 /** Area around the focus that holds both people and their shadows, in heights of the man. */
-export const FIGURE_BOX = { left: -1.1, top: -0.6, width: 1.55, height: 1.75 } as const;
+export const FIGURE_BOX = { left: -1.1, top: -0.25, width: 1.55, height: 1.75 } as const;
 
 export const FRAMINGS: Record<FramingName, Framing> = {
   desktop: {
@@ -69,7 +69,7 @@ export const FRAMINGS: Record<FramingName, Framing> = {
         { x: 1, y: 0.895 },
       ],
     ],
-    figures: { height: 0.115, points: { shadow: 2100, body: 5200, stray: 110, rim: 550 } },
+    figures: { height: 0.062, points: { shadow: 800, body: 2000, stray: 45, rim: 200 } },
   },
   mobile: {
     count: 30000,
@@ -100,7 +100,7 @@ export const FRAMINGS: Record<FramingName, Framing> = {
         { x: 1, y: 0.93 },
       ],
     ],
-    figures: { height: 0.1, points: { shadow: 1000, body: 2650, stray: 50, rim: 280 } },
+    figures: { height: 0.06, points: { shadow: 600, body: 1500, stray: 35, rim: 150 } },
   },
 };
 
