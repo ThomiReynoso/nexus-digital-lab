@@ -1,5 +1,7 @@
 ---
 import '../styles/global.css';
+import { Image } from 'astro:assets';
+import preloaderLogo from '../assets/logo-simple.png';
 
 interface Props {
   title?: string;
@@ -247,6 +249,18 @@ const imageURL = new URL(image, siteURL);
       }
     </style>
 
+    <!-- Scripts remove the preloader and reveal the hero copy, so undo both when scripting is off.
+         The custom cursor also needs scripts, so restore the native one -->
+    <noscript>
+      <style is:inline>
+        #preloader { display: none !important; }
+        .hero-sub, .hero-actions a { opacity: 1 !important; }
+        .hero-title { visibility: visible !important; }
+        body, a, button { cursor: revert !important; }
+        #cursor-dot, #cursor-ring { display: none !important; }
+      </style>
+    </noscript>
+
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -288,7 +302,7 @@ const imageURL = new URL(image, siteURL);
     {!minimal && (
       <div id="preloader" aria-hidden="true">
         <div id="preloader-logo">
-          <img id="preloader-img" src="/logo-simple.png" alt="Calax Studio logo" />
+          <Image id="preloader-img" src={preloaderLogo} alt="Calax Studio logo" widths={[160, 320, 480, 520]} sizes="clamp(160px, 26vw, 260px)" quality={90} loading="eager" />
           <div id="preloader-brand">
             <span class="slide-up-char">C</span>
             <span class="slide-up-char">a</span>
@@ -460,6 +474,9 @@ const imageURL = new URL(image, siteURL);
               duration: 0.2,
               ease: 'power1.out',
             });
+
+          // Play the 2.9s of tweens above in about 1.5s so content shows sooner
+          tl.timeScale(2);
         }
 
         // ─── CTA sparkle on hover ────────────────────────────────────────────────
@@ -602,34 +619,6 @@ const imageURL = new URL(image, siteURL);
         });
       });
 
-      // ─── Hero parallax ──────────────────────────────────────────────────────────
-      const heroSection = document.querySelector('#hero');
-      if (heroSection && !prefersReducedMotion) {
-        // Blobs move at different rates
-        gsap.to('.blob-1', {
-          y: -120,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: '#hero',
-            start: 'top top',
-            end: 'bottom top',
-            scrub: 1.5,
-          },
-        });
-
-        gsap.to('.blob-2', {
-          y: -60,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: '#hero',
-            start: 'top top',
-            end: 'bottom top',
-            scrub: 2,
-          },
-        });
-
-      }
-
       // ─── Portfolio card 3D tilt ──────────────────────────────────────────────────
       if (!prefersReducedMotion) document.querySelectorAll('.pcard').forEach(card => {
         card.addEventListener('mousemove', (e) => {
@@ -723,34 +712,6 @@ const imageURL = new URL(image, siteURL);
               end: () => `+=${getDistance()}`,
               invalidateOnRefresh: true,
             },
-          });
-        });
-      }
-
-      // ─── Hero image mouse parallax ────────────────────────────────────────────────
-      const heroBgWrapper = document.querySelector('.hero-bg-wrapper') as HTMLElement;
-      const heroEl = document.querySelector('#hero') as HTMLElement;
-
-      if (heroBgWrapper && heroEl && !prefersReducedMotion) {
-        heroEl.addEventListener('mousemove', (e: MouseEvent) => {
-          const rect = heroEl.getBoundingClientRect();
-          const x = ((e.clientX - rect.left) / rect.width - 0.5) * 18;
-          const y = ((e.clientY - rect.top) / rect.height - 0.5) * 12;
-          gsap.to(heroBgWrapper, {
-            x,
-            y,
-            duration: 1.8,
-            ease: 'power2.out',
-            overwrite: 'auto',
-          });
-        });
-
-        heroEl.addEventListener('mouseleave', () => {
-          gsap.to(heroBgWrapper, {
-            x: 0,
-            y: 0,
-            duration: 2,
-            ease: 'power3.out',
           });
         });
       }

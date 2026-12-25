@@ -1,4 +1,7 @@
 ---
+import { Image } from 'astro:assets';
+import processBackground from '../assets/neuronas.png';
+
 const steps = [
   {
     num: '01',
@@ -32,7 +35,7 @@ const steps = [
 ---
 
 <section class="process" id="proceso">
-  <div class="process-bg"></div>
+  <Image src={processBackground} alt="" aria-hidden="true" class="process-bg" />
   <div class="process-inner">
     <div>
       <p class="section-label process-label" data-animate>Cómo trabajamos</p>
@@ -68,9 +71,10 @@ const steps = [
   .process-bg {
     position: absolute;
     inset: 0;
-    background-image: url('/neuronas.png');
-    background-size: cover;
-    background-position: center;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
     opacity: 0.3;
     pointer-events: none;
   }

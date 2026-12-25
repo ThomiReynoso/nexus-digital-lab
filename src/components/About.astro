@@ -1,4 +1,10 @@
 ---
+import { Image } from 'astro:assets';
+import thomPhoto from '../assets/Thom.webp';
+import maiPhoto from '../assets/Mai.webp';
+
+const photoWidths = [360, 540, 720, 1080];
+const photoSizes = '(max-width: 600px) calc(100vw - 50px), 345px';
 ---
 
 <section class="about" id="nosotros">
@@ -25,7 +31,7 @@
             <!-- Animated border glow ring (activated on hover via JS) -->
             <div class="team-card-border-ring team-card-border-ring-purple"></div>
             <div class="team-card-photo">
-              <img src="/Thom.webp" alt="Thom" class="team-photo" />
+              <Image src={thomPhoto} alt="Thom" class="team-photo" widths={photoWidths} sizes={photoSizes} />
               <div class="team-photo-fade team-photo-fade-purple"></div>
             </div>
             <div class="team-name">Thom</div>
@@ -43,7 +49,7 @@
             <!-- Animated border glow ring (activated on hover via JS) -->
             <div class="team-card-border-ring team-card-border-ring-green"></div>
             <div class="team-card-photo">
-              <img src="/Mai.webp" alt="Mai" class="team-photo" />
+              <Image src={maiPhoto} alt="Mai" class="team-photo" widths={photoWidths} sizes={photoSizes} />
               <div class="team-photo-fade team-photo-fade-green"></div>
             </div>
             <div class="team-name">Mai</div>
